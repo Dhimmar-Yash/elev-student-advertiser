@@ -1,0 +1,193 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 218 53% 97%;
+  --foreground: 218 44% 16%;
+  --card: 0 0% 100%;
+  --card-foreground: 218 44% 16%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 218 44% 16%;
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 218 44% 16%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 217.2 91.2% 59.8%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 216 33% 91%;
+  --input: 213 27% 84%;
+  --ring: 224.3 64.3% 32.9%;
+  --radius: 0.75rem;
+
+  --bg-main: #F3F6FB;
+  --bg-sidebar: #101E36;
+  --bg-sidebar-active: #263B5C;
+  --color-primary: #2563EB;
+  --color-accent: #3B82F6;
+  --text-main: #17243B;
+  --text-secondary: #52627A;
+  --text-muted: #71809A;
+  --table-header-text: #26364D;
+  --table-header-bg: #F1F5F9;
+  --bg-card: #FFFFFF;
+  --border-color: #E2E8F1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #F3F6FB;
+  color: #17243B;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+@layer components {
+  .crm-page-title {
+    @apply text-[24px] sm:text-[26px] font-bold text-[#17243B] tracking-tight leading-tight;
+  }
+
+  .crm-page-subtitle {
+    @apply text-[13px] sm:text-[14px] text-[#52627A] mt-1 leading-relaxed;
+  }
+
+  .crm-section-title {
+    @apply text-[17px] sm:text-[18px] font-semibold text-[#17243B] leading-snug;
+  }
+
+  .crm-card {
+    @apply bg-white border border-[#E2E8F1] rounded-2xl shadow-[0_2px_9px_rgba(21,36,60,0.04)];
+  }
+
+  .crm-label {
+    @apply block text-[13px] font-semibold text-[#26364D] mb-1.5;
+  }
+
+  .crm-input {
+    @apply w-full px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white text-[14px] text-[#17243B] placeholder:text-[#71809A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB];
+  }
+
+  select.crm-input {
+    @apply appearance-none cursor-pointer pr-10 text-ellipsis focus:outline-none focus:ring-0 focus:border-[#1E3A8A];
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2352627A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 1rem 1rem;
+  }
+
+  select.crm-input:focus,
+  select.crm-input:focus-visible,
+  select.crm-input:active {
+    border-color: #1E3A8A;
+    box-shadow: none;
+    outline: none;
+  }
+
+  .crm-helper {
+    @apply text-[12px] text-[#52627A] leading-relaxed;
+  }
+
+  .crm-table-wrap {
+    @apply overflow-x-auto px-1.5 -mx-1.5 py-1.5 -my-1.5;
+  }
+
+  .crm-table {
+    @apply w-full text-left border-separate;
+    border-spacing: 0 4px;
+  }
+
+  .crm-thead-row {
+    @apply text-[13px] font-semibold text-[#1E3A5F];
+  }
+
+  .crm-th {
+    @apply py-3.5 px-4 whitespace-nowrap font-semibold text-[13px] text-[#1E3A5F] bg-[#EAF2FF];
+  }
+
+  .crm-thead-row th:first-child {
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+  }
+
+  .crm-thead-row th:last-child {
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+  }
+
+  .crm-td {
+    @apply py-3.5 px-4 text-[13px] sm:text-[14px] text-[#17243B] align-middle bg-white transition-colors duration-150;
+    border-bottom: 1px solid #EEF2F7;
+  }
+
+  .crm-table tbody tr {
+    border-radius: 12px;
+    transition: box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  .crm-table tbody tr td:first-child {
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+  }
+
+  .crm-table tbody tr td:last-child {
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+  }
+
+  .crm-table tbody tr:last-child td {
+    border-bottom-color: transparent;
+  }
+
+  .crm-table tbody tr:not(:has(td[colspan])):hover {
+    box-shadow: 0 4px 14px rgba(16, 30, 54, 0.08), 0 1px 3px rgba(37, 99, 235, 0.06);
+  }
+
+  .crm-table tbody tr:not(:has(td[colspan])):hover td {
+    @apply bg-[#F5F9FF];
+    border-bottom-color: transparent;
+  }
+
+  .crm-btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] sm:text-[14px] font-semibold transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .crm-btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#17243B] text-[13px] sm:text-[14px] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+}
+
+/* Clean custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F3F6FB;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
