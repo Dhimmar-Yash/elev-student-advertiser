@@ -53,11 +53,20 @@ export function TargetGroupModal({
   const [importedPhones, setImportedPhones] = useState<string[]>([]);
   const [csvInvalidEntries, setCsvInvalidEntries] = useState<string[]>([]);
   const [csvEmptyError, setCsvEmptyError] = useState(false);
+  const [errors, setErrors] = useState<{
+    name?: string;
+    area?: string;
+    radius?: string;
+    minAge?: string;
+    maxAge?: string;
+    csv?: string;
+  }>({});
 
   useEffect(() => {
     if (!open) return;
     setCsvInvalidEntries([]);
     setCsvEmptyError(false);
+    setErrors({});
     if (editingGroup) {
       setName(editingGroup.name);
       setApplication(editingGroup.application);
@@ -150,41 +159,75 @@ export function TargetGroupModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    const nextErrors: {
+      name?: string;
+      area?: string;
+      radius?: string;
+      minAge?: string;
+      maxAge?: string;
+      csv?: string;
+    } = {};
+
+    if (!name.trim()) {
+      nextErrors.name =
+        lang === "no"
+          ? `${t.targetGroups.groupName} er påkrevd.`
+          : `${t.targetGroups.groupName} is required.`;
+    }
 
     const areaCheck = validateAreaId(areaId);
     if (!areaCheck.valid || !areaCheck.areaId) {
-      showToast(areaCheck.error || t.common.selectArea, "error");
-      return;
+      nextErrors.area = areaCheck.error || t.common.selectArea;
+    }
+
+    if (!radius || radius < 1 || radius > 500) {
+      nextErrors.radius =
+        lang === "no"
+          ? "Radius må være mellom 1 og 500 km."
+          : "Radius must be between 1 and 500 km.";
+    }
+
+    if (minAge < 13 || minAge > 65) {
+      nextErrors.minAge =
+        lang === "no"
+          ? "Min alder må være mellom 13 og 65."
+          : "Min Age must be between 13 and 65.";
+    }
+
+    if (maxAge < minAge || maxAge > 65) {
+      nextErrors.maxAge =
+        lang === "no"
+          ? "Maks alder må være lik eller høyere enn min alder."
+          : "Max Age must be greater than or equal to Min Age.";
     }
 
     if (groupType === "CSV Import") {
       if (csvInvalidEntries.length > 0) {
-        showToast(
-          `${t.common.phoneValidationInvalidEntries} ${csvInvalidEntries.join(", ")}`,
-          "error"
-        );
-        return;
-      }
-      if (importedPhones.length === 0) {
+        nextErrors.csv = `${t.common.phoneValidationInvalidEntries} ${csvInvalidEntries.join(", ")}`;
+      } else if (importedPhones.length === 0) {
         setCsvEmptyError(true);
-        showToast(t.targetGroups.form.csvEmptyError, "error");
-        return;
-      }
-      const phoneCheck = validatePhoneArray(importedPhones);
-      if (!phoneCheck.valid) {
-        showToast(phoneCheck.error || t.common.phoneValidationNumeric, "error");
-        return;
+        nextErrors.csv = t.targetGroups.form.csvEmptyError;
+      } else {
+        const phoneCheck = validatePhoneArray(importedPhones);
+        if (!phoneCheck.valid) {
+          nextErrors.csv = phoneCheck.error || t.common.phoneValidationNumeric;
+        }
       }
     }
 
-    const resolvedAreaName = getAreaName(areaCheck.areaId);
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
+    const resolvedAreaName = getAreaName(areaCheck.areaId!);
     const payload: TargetGroup = {
       id: editingGroup?.id || uid("tg"),
       name: name.trim(),
       application,
       groupType,
-      areaId: areaCheck.areaId,
+      areaId: areaCheck.areaId!,
       area: resolvedAreaName,
       radius: Number(radius),
       minAge: Number(minAge),
@@ -221,17 +264,29 @@ export function TargetGroupModal({
       }
       maxWidthClass="max-w-2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <Label>{t.targetGroups.groupName} *</Label>
             <Input
               type="text"
-              required
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Bergen Students 19-25"
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+              }}
+              placeholder={
+                lang === "no"
+                  ? "Skriv inn målgruppenavn"
+                  : "Enter target group name"
+              }
+              className={
+                errors.name ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.name && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.name}</p>
+            )}
           </div>
 
           <div>
@@ -399,14 +454,14 @@ export function TargetGroupModal({
                 parsePhones(e.target.value);
               }}
               placeholder="4791234567, 4798765432"
-              className="text-[13px] font-mono"
+              className="text-[13px]"
             />
             {csvInvalidEntries.length > 0 && (
               <Alert variant="destructive" className="p-2.5 text-[12px] font-medium">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   {t.common.phoneValidationInvalidEntries}{" "}
-                  <span className="font-mono font-semibold">
+                  <span className="font-semibold">
                     {csvInvalidEntries.join(", ")}
                   </span>
                 </span>
@@ -421,6 +476,9 @@ export function TargetGroupModal({
             <div className="text-[13px] font-semibold text-[#2563EB]">
               {t.targetGroups.form.importedCount}: {importedPhones.length}
             </div>
+            {errors.csv && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.csv}</p>
+            )}
           </div>
         )}
 
@@ -428,10 +486,18 @@ export function TargetGroupModal({
           <div>
             <Label>{t.targetGroups.form.area}</Label>
             <AreaSearchSelect
-              required
               value={areaId}
-              onChange={(selectedId) => setAreaId(selectedId)}
+              onChange={(selectedId) => {
+                setAreaId(selectedId);
+                if (errors.area) setErrors((prev) => ({ ...prev, area: undefined }));
+              }}
+              buttonClassName={
+                errors.area ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.area && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.area}</p>
+            )}
           </div>
 
           <div>
@@ -441,8 +507,18 @@ export function TargetGroupModal({
               min={1}
               max={500}
               value={radius}
-              onChange={(e) => setRadius(Number(e.target.value))}
+              onChange={(e) => {
+                setRadius(Number(e.target.value));
+                if (errors.radius) setErrors((prev) => ({ ...prev, radius: undefined }));
+              }}
+              placeholder={lang === "no" ? "Skriv inn radius (km)" : "Enter radius (km)"}
+              className={
+                errors.radius ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.radius && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.radius}</p>
+            )}
           </div>
 
           <div>
@@ -452,8 +528,18 @@ export function TargetGroupModal({
               min={13}
               max={65}
               value={minAge}
-              onChange={(e) => setMinAge(Number(e.target.value))}
+              onChange={(e) => {
+                setMinAge(Number(e.target.value));
+                if (errors.minAge) setErrors((prev) => ({ ...prev, minAge: undefined }));
+              }}
+              placeholder={lang === "no" ? "Skriv inn min alder" : "Enter min age"}
+              className={
+                errors.minAge ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.minAge && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.minAge}</p>
+            )}
           </div>
 
           <div>
@@ -463,8 +549,18 @@ export function TargetGroupModal({
               min={13}
               max={65}
               value={maxAge}
-              onChange={(e) => setMaxAge(Number(e.target.value))}
+              onChange={(e) => {
+                setMaxAge(Number(e.target.value));
+                if (errors.maxAge) setErrors((prev) => ({ ...prev, maxAge: undefined }));
+              }}
+              placeholder={lang === "no" ? "Skriv inn maks alder" : "Enter max age"}
+              className={
+                errors.maxAge ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.maxAge && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.maxAge}</p>
+            )}
           </div>
         </div>
 

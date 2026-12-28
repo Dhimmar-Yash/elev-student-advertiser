@@ -168,7 +168,7 @@ export function LinksTrackingView() {
                 {link.campaignName || link.campaignId}
               </div>
             )}
-            <div className="text-[11px] font-mono text-[#71809A]">
+            <div className="text-[11px] text-[#71809A]">
               ID: {link.campaignId}
             </div>
           </>
@@ -193,7 +193,7 @@ export function LinksTrackingView() {
                 {link.adTitle || link.adId}
               </div>
             )}
-            <div className="text-[11px] font-mono text-[#71809A]">
+            <div className="text-[11px] text-[#71809A]">
               ID: {link.adId}
             </div>
           </>
@@ -220,7 +220,7 @@ export function LinksTrackingView() {
         render: (link) => (
           <span
             title={link.destinationUrl}
-            className="block truncate font-mono text-[12px] text-[#52627A]"
+            className="block truncate text-[12px] text-[#52627A]"
           >
             {link.destinationUrl}
           </span>
@@ -234,7 +234,7 @@ export function LinksTrackingView() {
           <>
             <span
               title={link.branchLink}
-              className="block truncate font-mono text-[12px] font-normal text-[#334155]"
+              className="block truncate text-[12px] font-normal text-[#334155]"
             >
               {link.branchLink}
             </span>
@@ -365,6 +365,30 @@ export function LinksTrackingView() {
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
+    if (!selectedCampaignId) {
+      setFormError(
+        lang === "no"
+          ? `${t.publishCalendar.campaign} er påkrevd.`
+          : `${t.publishCalendar.campaign} is required.`
+      );
+      return;
+    }
+    if (!selectedAdId) {
+      setFormError(
+        lang === "no"
+          ? `${t.linksTracking.adLabel} er påkrevd.`
+          : `${t.linksTracking.adLabel} is required.`
+      );
+      return;
+    }
+    if (!destinationUrl.trim()) {
+      setFormError(
+        lang === "no"
+          ? `${t.linksTracking.destinationUrl} er påkrevd.`
+          : `${t.linksTracking.destinationUrl} is required.`
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/tracking-links", {
@@ -523,12 +547,9 @@ export function LinksTrackingView() {
         onClose={() => setCreateOpen(false)}
         title={t.linksTracking.generateNew}
       >
-        <form onSubmit={handleCreateSubmit} className="space-y-4">
+        <form onSubmit={handleCreateSubmit} noValidate className="space-y-4">
           {formError && (
-            <Alert variant="destructive" className="text-xs font-medium">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{formError}</span>
-            </Alert>
+            <p className="text-[12px] text-red-500">{formError}</p>
           )}
 
           <div>
@@ -594,13 +615,24 @@ export function LinksTrackingView() {
           </div>
 
           <div>
-            <Label>{t.linksTracking.destinationUrl}</Label>
+            <Label>{t.linksTracking.destinationUrl} *</Label>
             <Input
               type="text"
-              required
               value={destinationUrl}
-              onChange={(e) => setDestinationUrl(e.target.value)}
-              placeholder="studentkalender://offer/... or https://..."
+              onChange={(e) => {
+                setDestinationUrl(e.target.value);
+                if (formError) setFormError("");
+              }}
+              placeholder={
+                lang === "no"
+                  ? "Skriv inn destinasjons-URL"
+                  : "Enter destination URL"
+              }
+              className={
+                formError && !destinationUrl.trim()
+                  ? "border-red-400 focus:border-red-500"
+                  : ""
+              }
             />
           </div>
 
@@ -658,7 +690,7 @@ export function LinksTrackingView() {
                 <span className="text-[11px] font-semibold text-[#71809A] uppercase block">
                   {t.linksTracking.branchLink}
                 </span>
-                <span className="font-mono text-[12px] text-[#2563EB] break-all">
+                <span className="text-[12px] text-[#2563EB] break-all">
                   {testedLink.branchLink}
                 </span>
               </div>
@@ -666,20 +698,20 @@ export function LinksTrackingView() {
                 <span className="text-[11px] font-semibold text-[#71809A] uppercase block">
                   {t.linksTracking.destinationUrl}
                 </span>
-                <span className="font-mono text-[12px] text-[#17243B] break-all">
+                <span className="text-[12px] text-[#17243B] break-all">
                   {testedLink.destinationUrl}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div>
                   <span className="text-[11px] text-[#71809A]">Campaign ID</span>
-                  <div className="font-mono font-semibold text-[#17243B]">
+                  <div className="font-normal text-[#17243B]">
                     {testedLink.campaignId}
                   </div>
                 </div>
                 <div>
                   <span className="text-[11px] text-[#71809A]">Ad ID</span>
-                  <div className="font-mono font-semibold text-[#17243B]">
+                  <div className="font-normal text-[#17243B]">
                     {testedLink.adId}
                   </div>
                 </div>

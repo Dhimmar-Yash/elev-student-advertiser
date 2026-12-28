@@ -59,10 +59,18 @@ export function AddEditCampaignModal({
   const [targetGroupId, setTargetGroupId] = useState("");
   const [offer, setOffer] = useState("");
   const [dateError, setDateError] = useState("");
+  const [errors, setErrors] = useState<{
+    name?: string;
+    targetGroupId?: string;
+    budget?: string;
+    startDate?: string;
+    endDate?: string;
+  }>({});
 
   useEffect(() => {
     if (!open) return;
     setDateError("");
+    setErrors({});
     if (editingCampaign) {
       setName(editingCampaign.name);
       setApplication(editingCampaign.application);
@@ -121,20 +129,64 @@ export function AddEditCampaignModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (endDate < startDate) {
-      setDateError(
+    const nextErrors: {
+      name?: string;
+      targetGroupId?: string;
+      budget?: string;
+      startDate?: string;
+      endDate?: string;
+    } = {};
+
+    if (!name.trim()) {
+      nextErrors.name =
+        lang === "no"
+          ? `${t.campaigns.form.name} er påkrevd.`
+          : `${t.campaigns.form.name} is required.`;
+    }
+    if (!targetGroupId) {
+      nextErrors.targetGroupId =
+        lang === "no"
+          ? `${t.campaigns.form.targetGroup} er påkrevd.`
+          : `${t.campaigns.form.targetGroup} is required.`;
+    }
+    if (!budget || Number(budget) < 500) {
+      nextErrors.budget =
+        lang === "no"
+          ? "Budsjett må være minst 500 kr."
+          : "Budget must be at least 500 kr.";
+    }
+    if (!startDate) {
+      nextErrors.startDate =
+        lang === "no"
+          ? `${t.campaigns.form.startDate} er påkrevd.`
+          : `${t.campaigns.form.startDate} is required.`;
+    }
+    if (!endDate) {
+      nextErrors.endDate =
+        lang === "no"
+          ? `${t.campaigns.form.endDate} er påkrevd.`
+          : `${t.campaigns.form.endDate} is required.`;
+    } else if (startDate && endDate < startDate) {
+      nextErrors.endDate =
         lang === "no"
           ? "Sluttdato må være lik eller etter startdato."
-          : "End date must be on or after start date."
-      );
+          : "End date must be on or after start date.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      setDateError("");
       return;
     }
+
+    setErrors({});
+    setDateError("");
 
     const tg = state.targetGroups.find((g) => g.id === targetGroupId);
     const resolvedAreaId = tg?.areaId || editingCampaign?.areaId || DEFAULT_AREA_ID;
     const areaCheck = validateAreaId(resolvedAreaId);
     if (!areaCheck.valid || !areaCheck.areaId) {
-      showToast(areaCheck.error || t.common.selectArea, "error");
+      setErrors({ targetGroupId: areaCheck.error || t.common.selectArea });
       return;
     }
 
@@ -218,17 +270,29 @@ export function AddEditCampaignModal({
       subtitle={!editingCampaign ? t.campaigns.form.draftNote : undefined}
       maxWidthClass="max-w-2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
             <Label>{t.campaigns.form.name} *</Label>
             <Input
               type="text"
-              required
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Spring Campus Promo"
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+              }}
+              placeholder={
+                lang === "no"
+                  ? "Skriv inn kampanjenavn"
+                  : "Enter campaign name"
+              }
+              className={
+                errors.name ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.name && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.name}</p>
+            )}
           </div>
 
           <div>
@@ -251,7 +315,6 @@ export function AddEditCampaignModal({
           <div>
             <Label>{t.campaigns.form.targetGroup}</Label>
             <TargetGroupSearchSelect
-              required
               showArea
               targetGroups={
                 matchingTargetGroups.length > 0
@@ -259,8 +322,17 @@ export function AddEditCampaignModal({
                   : state.targetGroups
               }
               value={targetGroupId}
-              onChange={handleTargetGroupChange}
+              onChange={(val) => {
+                handleTargetGroupChange(val);
+                if (errors.targetGroupId)
+                  setErrors((prev) => ({ ...prev, targetGroupId: undefined }));
+              }}
             />
+            {errors.targetGroupId && (
+              <p className="mt-1 text-[12px] text-red-500">
+                {errors.targetGroupId}
+              </p>
+            )}
           </div>
 
           <div>
@@ -305,11 +377,20 @@ export function AddEditCampaignModal({
             <Label>{t.campaigns.form.budget} *</Label>
             <Input
               type="number"
-              required
               min={500}
               value={budget}
-              onChange={(e) => setBudget(Number(e.target.value))}
+              onChange={(e) => {
+                setBudget(Number(e.target.value));
+                if (errors.budget) setErrors((prev) => ({ ...prev, budget: undefined }));
+              }}
+              placeholder={lang === "no" ? "Skriv inn budsjett" : "Enter budget"}
+              className={
+                errors.budget ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.budget && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.budget}</p>
+            )}
           </div>
 
           <div>
@@ -318,26 +399,46 @@ export function AddEditCampaignModal({
               type="text"
               value={offer}
               onChange={(e) => setOffer(e.target.value)}
-              placeholder="e.g. 20% Student Discount on Coffee & Pastries"
+              placeholder={
+                lang === "no" ? "Skriv inn tilbud / kupong" : "Enter offer"
+              }
             />
           </div>
 
           <div>
             <Label>{t.campaigns.form.startDate} *</Label>
             <DatePicker
-              required
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={(e) => {
+                setStartDate(e.target.value);
+                if (errors.startDate)
+                  setErrors((prev) => ({ ...prev, startDate: undefined }));
+              }}
+              className={
+                errors.startDate ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.startDate && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.startDate}</p>
+            )}
           </div>
 
           <div>
             <Label>{t.campaigns.form.endDate} *</Label>
             <DatePicker
-              required
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={(e) => {
+                setEndDate(e.target.value);
+                if (errors.endDate)
+                  setErrors((prev) => ({ ...prev, endDate: undefined }));
+              }}
+              className={
+                errors.endDate ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.endDate && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.endDate}</p>
+            )}
           </div>
 
           <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -348,6 +449,9 @@ export function AddEditCampaignModal({
                 min={0}
                 value={targetViews}
                 onChange={(e) => setTargetViews(Number(e.target.value))}
+                placeholder={
+                  lang === "no" ? "Skriv inn målvisninger" : "Enter target views"
+                }
               />
             </div>
 
@@ -358,6 +462,9 @@ export function AddEditCampaignModal({
                 min={0}
                 value={targetClicks}
                 onChange={(e) => setTargetClicks(Number(e.target.value))}
+                placeholder={
+                  lang === "no" ? "Skriv inn målklikk" : "Enter target clicks"
+                }
               />
             </div>
 
@@ -368,6 +475,11 @@ export function AddEditCampaignModal({
                 min={0}
                 value={targetConversations}
                 onChange={(e) => setTargetConversations(Number(e.target.value))}
+                placeholder={
+                  lang === "no"
+                    ? "Skriv inn målsamtaler"
+                    : "Enter target conversations"
+                }
               />
             </div>
           </div>

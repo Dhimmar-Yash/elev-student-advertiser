@@ -3,12 +3,21 @@
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCRMStore } from "@/hooks/useCRMStore";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/Select";
 
 interface PaginationProps {
   page: number;
   pageSize: number;
   total: number;
   onPageChange: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
+  pageSizeOptions?: number[];
   showSummary?: boolean;
 }
 
@@ -41,28 +50,38 @@ export function Pagination({
   pageSize,
   total,
   onPageChange,
-  showSummary = true,
+  onPageSizeChange,
+  pageSizeOptions = [10, 20, 50, 100],
 }: PaginationProps) {
-  const { t } = useCRMStore();
+  const { t, lang } = useCRMStore();
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
-  const start = total === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const end = Math.min(total, safePage * pageSize);
   const pages = getPaginationPages(safePage, totalPages);
 
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#F1F5F9] text-[13px] text-[#64748B]">
-      {showSummary ? (
-        <div>
-          {t.common.showing}{" "}
-          <span className="font-medium text-[#334155]">{start}</span>–
-          <span className="font-medium text-[#334155]">{end}</span>{" "}
-          {t.common.of}{" "}
-          <span className="font-medium text-[#334155]">{total}</span>
-        </div>
-      ) : (
-        <div />
-      )}
+      <div>
+        {onPageSizeChange && (
+          <Select
+            value={String(pageSize)}
+            onValueChange={(val) => onPageSizeChange(Number(val))}
+          >
+            <SelectTrigger
+              aria-label={lang === "no" ? "Rader per side" : "Rows per page"}
+              className="h-8 w-[74px] px-2.5 pr-7 py-0 text-[13px] text-[#334155] rounded-lg border-[#E2E8F1] bg-white"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {pageSizeOptions.map((opt) => (
+                <SelectItem key={opt} value={String(opt)}>
+                  {opt}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
 
       <nav
         aria-label="Pagination"

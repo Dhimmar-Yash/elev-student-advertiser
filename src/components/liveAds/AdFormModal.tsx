@@ -41,12 +41,18 @@ export function AdFormModal({
   const [mediaUrl, setMediaUrl] = useState("");
   const [mediaName, setMediaName] = useState("");
   const [fileError, setFileError] = useState("");
+  const [errors, setErrors] = useState<{
+    title?: string;
+    campaignId?: string;
+    heading?: string;
+  }>({});
   const [targetGroupId, setTargetGroupId] = useState("");
   const [status, setStatus] = useState<AdStatus>("Active");
 
   useEffect(() => {
     if (!open) return;
     setFileError("");
+    setErrors({});
     if (editingAd) {
       setTitle(editingAd.title);
       setCampaignId(editingAd.campaignId);
@@ -143,7 +149,37 @@ export function AdFormModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !campaignId) return;
+    const nextErrors: {
+      title?: string;
+      campaignId?: string;
+      heading?: string;
+    } = {};
+
+    if (!title.trim()) {
+      nextErrors.title =
+        lang === "no"
+          ? `${t.liveAds.form.title} er påkrevd.`
+          : `${t.liveAds.form.title} is required.`;
+    }
+    if (!campaignId) {
+      nextErrors.campaignId =
+        lang === "no"
+          ? `${t.liveAds.form.campaign} er påkrevd.`
+          : `${t.liveAds.form.campaign} is required.`;
+    }
+    if (!heading.trim()) {
+      nextErrors.heading =
+        lang === "no"
+          ? `${t.liveAds.form.heading} er påkrevd.`
+          : `${t.liveAds.form.heading} is required.`;
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
 
     const selectedTg = state.targetGroups.find((g) => g.id === targetGroupId);
     const derivedAudience =
@@ -233,30 +269,47 @@ export function AdFormModal({
       title={editingAd ? t.liveAds.form.editTitle : t.liveAds.form.addTitle}
       maxWidthClass="max-w-2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <Label>{t.liveAds.form.title} *</Label>
             <Input
               type="text"
-              required
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Winter Coffee Coupon"
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (errors.title) setErrors((prev) => ({ ...prev, title: undefined }));
+              }}
+              placeholder={
+                lang === "no" ? "Skriv inn annonsetittel" : "Enter ad title"
+              }
+              className={
+                errors.title ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.title && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.title}</p>
+            )}
           </div>
 
           <div>
             <Label>{t.liveAds.form.campaign} *</Label>
             <SearchableSelect
               value={campaignId}
-              onChange={handleCampaignChange}
+              onChange={(val) => {
+                handleCampaignChange(val);
+                if (errors.campaignId)
+                  setErrors((prev) => ({ ...prev, campaignId: undefined }));
+              }}
               options={campaignOptions}
               allowAll={false}
               searchPlaceholder={t.publishCalendar.searchCampaigns}
               emptyMessage={t.publishCalendar.noCampaignsFound}
               sortAsc
             />
+            {errors.campaignId && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.campaignId}</p>
+            )}
           </div>
 
           <div>
@@ -278,11 +331,22 @@ export function AdFormModal({
             <Label>{t.liveAds.form.heading} *</Label>
             <Input
               type="text"
-              required
               value={heading}
-              onChange={(e) => setHeading(e.target.value)}
-              placeholder="e.g. Get 25% off textbooks"
+              onChange={(e) => {
+                setHeading(e.target.value);
+                if (errors.heading)
+                  setErrors((prev) => ({ ...prev, heading: undefined }));
+              }}
+              placeholder={
+                lang === "no" ? "Skriv inn overskrift" : "Enter heading"
+              }
+              className={
+                errors.heading ? "border-red-400 focus:border-red-500" : ""
+              }
             />
+            {errors.heading && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.heading}</p>
+            )}
           </div>
 
           <div className="sm:col-span-2">
@@ -395,6 +459,9 @@ export function AdFormModal({
               type="text"
               value={deepLink}
               onChange={(e) => setDeepLink(e.target.value)}
+              placeholder={
+                lang === "no" ? "Skriv inn dyplenke" : "Enter deep link"
+              }
             />
           </div>
         </div>
@@ -407,8 +474,8 @@ export function AdFormModal({
             onChange={(e) => setDescription(e.target.value)}
             placeholder={
               lang === "no"
-                ? "Skriv inn annonsebeskrivelse..."
-                : "Enter ad description here"
+                ? "Skriv inn annonsebeskrivelse"
+                : "Enter ad description"
             }
           />
         </div>
