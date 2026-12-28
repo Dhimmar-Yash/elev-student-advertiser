@@ -41,27 +41,27 @@ export function Modal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1935a6] p-[18px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1935]/55 backdrop-blur-[2px] p-[18px]"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
         className={cn(
-          "bg-surface rounded-[15px] w-full max-h-[92vh] flex flex-col overflow-hidden shadow-[0_12px_40px_rgba(11,25,53,0.22)]",
+          "bg-white rounded-[20px] border border-[#E2E8F1] w-full max-h-[92vh] flex flex-col overflow-hidden shadow-[0_20px_60px_rgba(11,25,53,0.18)]",
           maxWidthClass
         )}
       >
         {(title || subtitle) && (
-          <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-border-table shrink-0">
+          <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-[#EEF2F7] shrink-0">
             <div className="min-w-0">
               {title && (
-                <h2 className="m-0 text-[18px] font-bold text-ink leading-snug">
+                <h2 className="m-0 text-[19px] font-bold text-[#17243B] leading-snug tracking-tight">
                   {title}
                 </h2>
               )}
               {subtitle && (
-                <p className="m-0 mt-1 text-[13px] text-ink-muted">
+                <p className="m-0 mt-0.5 text-[13px] text-[#52627A]">
                   {subtitle}
                 </p>
               )}
@@ -70,13 +70,13 @@ export function Modal({
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="shrink-0 p-1.5 rounded-lg text-ink-muted hover:bg-[#f3f6fb] hover:text-ink transition-colors"
+              className="shrink-0 w-7 h-7 rounded-full border-[1.5px] border-[#52627A]/60 text-[#52627A] hover:border-[#17243B] hover:text-[#17243B] hover:bg-[#F8FAFC] flex items-center justify-center transition-colors"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5 stroke-[2.2]" />
             </button>
           </div>
         )}
-        <div className="p-6 overflow-y-auto">{children}</div>
+        <div className="crm-modal-body px-6 py-5 overflow-y-auto">{children}</div>
       </div>
     </div>
   );

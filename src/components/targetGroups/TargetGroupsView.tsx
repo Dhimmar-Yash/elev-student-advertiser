@@ -248,13 +248,13 @@ export function TargetGroupsView() {
           renderActions={(tg) => {
             const linkedCount = getLinkedCampaignCount(tg.id);
             return (
-              <div className="inline-flex items-center gap-1.5">
+              <div className="flex items-center justify-end gap-1.5">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => openTargetGroupCampaigns(tg.id)}
-                  className="hover:border-[#2563EB] hover:text-[#2563EB]"
+                  className="h-8 hover:border-[#2563EB] hover:text-[#2563EB]"
                 >
                   <Layers className="w-3.5 h-3.5" />
                   {t.targetGroups.showCampaigns} ({linkedCount})
@@ -262,27 +262,33 @@ export function TargetGroupsView() {
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="icon"
                   onClick={() => {
                     setEditingGroup(tg);
                     setModalOpen(true);
                   }}
-                  className="px-2 hover:border-[#2563EB] hover:text-[#2563EB]"
+                  className="h-8 w-8 rounded-lg text-[#52627A] hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
                   title={t.common.edit}
+                  aria-label={t.common.edit}
                 >
                   <Edit3 className="w-4 h-4" />
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="icon"
                   onClick={() => handleDelete(tg)}
-                  className={`px-2 ${
+                  className={`h-8 w-8 rounded-lg ${
                     linkedCount > 0
-                      ? "border-[#E2E8F1] bg-[#F1F5F9] text-[#71809A] cursor-not-allowed"
-                      : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                      ? "border-[#E2E8F1] bg-[#F1F5F9] text-[#94A3B8] hover:bg-[#F1F5F9] cursor-not-allowed"
+                      : "border-red-200 bg-red-50 text-red-600 hover:border-red-300 hover:bg-red-100 hover:text-red-700"
                   }`}
                   title={
+                    linkedCount > 0
+                      ? t.targetGroups.deleteBlocked
+                      : t.common.delete
+                  }
+                  aria-label={
                     linkedCount > 0
                       ? t.targetGroups.deleteBlocked
                       : t.common.delete

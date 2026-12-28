@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
-import AreaSearchSelect from "@/components/ui/AreaSearchSelect";
 import TargetGroupSearchSelect from "@/components/ui/TargetGroupSearchSelect";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -49,7 +48,7 @@ export function AddEditCampaignModal({
 
   const [name, setName] = useState("");
   const [application, setApplication] = useState<AppTarget>("Studentkalender");
-  const [platforms, setPlatforms] = useState<Platform[]>(["Instagram"]);
+  const [platform, setPlatform] = useState<Platform>("Instagram");
   const [status, setStatus] = useState<CampaignStatus>("Draft");
   const [startDate, setStartDate] = useState("2026-12-23");
   const [endDate, setEndDate] = useState("2027-01-23");
@@ -67,7 +66,7 @@ export function AddEditCampaignModal({
     if (editingCampaign) {
       setName(editingCampaign.name);
       setApplication(editingCampaign.application);
-      setPlatforms(editingCampaign.platforms);
+      setPlatform(editingCampaign.platforms[0] || "Instagram");
       setStatus(editingCampaign.status);
       setStartDate(editingCampaign.startDate);
       setEndDate(editingCampaign.endDate);
@@ -80,7 +79,7 @@ export function AddEditCampaignModal({
     } else {
       setName("");
       setApplication("Studentkalender");
-      setPlatforms(["Instagram"]);
+      setPlatform("Instagram");
       setStatus("Draft"); // Default Draft per SOW
       setStartDate("2026-12-23");
       setEndDate("2027-01-23");
@@ -120,12 +119,6 @@ export function AddEditCampaignModal({
     }
   };
 
-  const togglePlatform = (p: Platform) => {
-    setPlatforms((prev) =>
-      prev.includes(p) ? prev.filter((item) => item !== p) : [...prev, p]
-    );
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (endDate < startDate) {
@@ -136,7 +129,6 @@ export function AddEditCampaignModal({
       );
       return;
     }
-    if (platforms.length === 0) return;
 
     const tg = state.targetGroups.find((g) => g.id === targetGroupId);
     const resolvedAreaId = tg?.areaId || editingCampaign?.areaId || DEFAULT_AREA_ID;
@@ -146,26 +138,21 @@ export function AddEditCampaignModal({
       return;
     }
 
-    const splitBudget = Math.round(budget / platforms.length);
-    const platformBudgets: Partial<Record<Platform, PlatformBudgetAllocation>> =
-      {};
-    platforms.forEach((p, idx) => {
-      const existing = editingCampaign?.platformBudgets?.[p];
-      platformBudgets[p] = {
-        budget:
-          idx === platforms.length - 1
-            ? Math.max(0, budget - splitBudget * (platforms.length - 1))
-            : splitBudget,
-        spent: existing?.spent ?? 0,
-      };
-    });
+    const selectedPlatforms: Platform[] = [platform];
+    const existingSpent = editingCampaign?.platformBudgets?.[platform]?.spent ?? 0;
+    const platformBudgets: Partial<Record<Platform, PlatformBudgetAllocation>> = {
+      [platform]: {
+        budget: Number(budget),
+        spent: existingSpent,
+      },
+    };
 
     if (editingCampaign) {
       updateCampaign({
         ...editingCampaign,
         name: name.trim(),
         application,
-        platforms,
+        platforms: selectedPlatforms,
         platformBudgets,
         status,
         startDate,
@@ -189,7 +176,7 @@ export function AddEditCampaignModal({
         slug: generateUniqueCampaignSlug(name.trim(), state.campaigns),
         name: name.trim(),
         application,
-        platforms,
+        platforms: selectedPlatforms,
         platformBudgets,
         status,
         startDate,
@@ -276,24 +263,23 @@ export function AddEditCampaignModal({
             />
           </div>
 
-          <div className="sm:col-span-2">
+          <div>
             <Label>{t.campaigns.form.platform} *</Label>
-            <div className="flex flex-wrap gap-2">
-              {ALL_PLATFORMS.map((p) => {
-                const selected = platforms.includes(p);
-                return (
-                  <Button
-                    key={p}
-                    type="button"
-                    size="sm"
-                    variant={selected ? "default" : "outline"}
-                    onClick={() => togglePlatform(p)}
-                  >
+            <Select
+              value={platform}
+              onValueChange={(val) => setPlatform(val as Platform)}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ALL_PLATFORMS.map((p) => (
+                  <SelectItem key={p} value={p}>
                     {p}
-                  </Button>
-                );
-              })}
-            </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div>
@@ -327,6 +313,16 @@ export function AddEditCampaignModal({
           </div>
 
           <div>
+            <Label>{t.campaigns.form.offer}</Label>
+            <Input
+              type="text"
+              value={offer}
+              onChange={(e) => setOffer(e.target.value)}
+              placeholder="e.g. 20% Student Discount on Coffee & Pastries"
+            />
+          </div>
+
+          <div>
             <Label>{t.campaigns.form.startDate} *</Label>
             <DatePicker
               required
@@ -344,44 +340,36 @@ export function AddEditCampaignModal({
             />
           </div>
 
-          <div>
-            <Label>{t.campaigns.form.targetViews}</Label>
-            <Input
-              type="number"
-              min={0}
-              value={targetViews}
-              onChange={(e) => setTargetViews(Number(e.target.value))}
-            />
-          </div>
+          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <Label>{t.campaigns.form.targetViews}</Label>
+              <Input
+                type="number"
+                min={0}
+                value={targetViews}
+                onChange={(e) => setTargetViews(Number(e.target.value))}
+              />
+            </div>
 
-          <div>
-            <Label>{t.campaigns.form.targetClicks}</Label>
-            <Input
-              type="number"
-              min={0}
-              value={targetClicks}
-              onChange={(e) => setTargetClicks(Number(e.target.value))}
-            />
-          </div>
+            <div>
+              <Label>{t.campaigns.form.targetClicks}</Label>
+              <Input
+                type="number"
+                min={0}
+                value={targetClicks}
+                onChange={(e) => setTargetClicks(Number(e.target.value))}
+              />
+            </div>
 
-          <div>
-            <Label>{t.campaigns.form.targetConversations}</Label>
-            <Input
-              type="number"
-              min={0}
-              value={targetConversations}
-              onChange={(e) => setTargetConversations(Number(e.target.value))}
-            />
-          </div>
-
-          <div>
-            <Label>{t.campaigns.form.offer}</Label>
-            <Input
-              type="text"
-              value={offer}
-              onChange={(e) => setOffer(e.target.value)}
-              placeholder="e.g. 20% Student Discount on Coffee & Pastries"
-            />
+            <div>
+              <Label>{t.campaigns.form.targetConversations}</Label>
+              <Input
+                type="number"
+                min={0}
+                value={targetConversations}
+                onChange={(e) => setTargetConversations(Number(e.target.value))}
+              />
+            </div>
           </div>
         </div>
 
@@ -391,245 +379,17 @@ export function AddEditCampaignModal({
           </Alert>
         )}
 
-        <div className="flex justify-end gap-2.5 pt-4 border-t border-[#E2E8F1]">
-          <Button type="button" variant="outline" onClick={onClose}>
+        <div className="grid grid-cols-2 gap-3 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="h-11 rounded-xl text-[14px]"
+          >
             {t.common.cancel}
           </Button>
-          <Button type="submit" disabled={platforms.length === 0}>
+          <Button type="submit" className="h-11 rounded-xl text-[14px]">
             {t.common.save}
-          </Button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-interface ScheduleCampaignModalProps {
-  open: boolean;
-  onClose: () => void;
-}
-
-export function ScheduleCampaignModal({
-  open,
-  onClose,
-}: ScheduleCampaignModalProps) {
-  const { state, t, lang, addCampaign, showToast } = useCRMStore();
-
-  const [campaignName, setCampaignName] = useState("");
-  const [areaId, setAreaId] = useState<number>(DEFAULT_AREA_ID);
-  const [radius, setRadius] = useState(20);
-  const [minAge, setMinAge] = useState(18);
-  const [maxAge, setMaxAge] = useState(26);
-  const [totalBudget, setTotalBudget] = useState(20000);
-  const [numDays, setNumDays] = useState(14);
-  const [goal, setGoal] = useState("Coupon Opening");
-  const [platforms, setPlatforms] = useState<Platform[]>([
-    "Instagram",
-    "Snapchat",
-  ]);
-
-  const togglePlatform = (p: Platform) => {
-    setPlatforms((prev) =>
-      prev.includes(p) ? prev.filter((item) => item !== p) : [...prev, p]
-    );
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!campaignName.trim() || platforms.length === 0) return;
-
-    const areaCheck = validateAreaId(areaId);
-    if (!areaCheck.valid || !areaCheck.areaId) {
-      showToast(areaCheck.error || t.common.selectArea, "error");
-      return;
-    }
-
-    const start = new Date("2026-12-26T00:00:00");
-    const end = new Date(start);
-    end.setDate(end.getDate() + Math.max(1, numDays));
-    const startStr = start.toISOString().slice(0, 10);
-    const endStr = end.toISOString().slice(0, 10);
-
-    const split = Math.round(totalBudget / platforms.length);
-    const platformBudgets: Partial<Record<Platform, PlatformBudgetAllocation>> =
-      {};
-    platforms.forEach((p, idx) => {
-      platformBudgets[p] = {
-        budget:
-          idx === platforms.length - 1
-            ? Math.max(0, totalBudget - split * (platforms.length - 1))
-            : split,
-        spent: 0,
-      };
-    });
-
-    const newCampaign: Campaign = {
-      id: uid("cmp"),
-      slug: generateUniqueCampaignSlug(campaignName.trim(), state.campaigns),
-      name: campaignName.trim(),
-      application: "Both Apps",
-      platforms,
-      platformBudgets,
-      status: "Scheduled",
-      startDate: startStr,
-      endDate: endStr,
-      createdDate: "2026-12-23",
-      budget: Number(totalBudget),
-      consumption: 0,
-      views: 0,
-      clicks: 0,
-      conversations: 0,
-      targetViews: totalBudget * 12,
-      targetClicks: Math.round(totalBudget * 0.35),
-      targetConversations: Math.round(totalBudget * 0.04),
-      targetGroupId: state.targetGroups[0]?.id || "",
-      offer: goal,
-      areaId: areaCheck.areaId,
-      area: getAreaName(areaCheck.areaId),
-      radius: Number(radius),
-      minAge: Number(minAge),
-      maxAge: Number(maxAge),
-      goal,
-      isScheduled: true,
-    };
-
-    addCampaign(newCampaign);
-    showToast(
-      lang === "no"
-        ? "Kampanje planlagt og lagt i kø"
-        : "Campaign scheduled successfully",
-      "success"
-    );
-    setCampaignName("");
-    onClose();
-  };
-
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={t.campaigns.scheduleForm.title}
-      maxWidthClass="max-w-2xl"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="sm:col-span-2">
-            <Label>{t.campaigns.scheduleForm.campaignName} *</Label>
-            <Input
-              type="text"
-              required
-              value={campaignName}
-              onChange={(e) => setCampaignName(e.target.value)}
-              placeholder="e.g. Winter Break Launch · Bergen"
-            />
-          </div>
-
-          <div>
-            <Label>{t.campaigns.scheduleForm.city} *</Label>
-            <AreaSearchSelect
-              required
-              value={areaId}
-              onChange={(selectedId) => setAreaId(selectedId)}
-            />
-          </div>
-
-          <div>
-            <Label>{t.campaigns.scheduleForm.radius}</Label>
-            <Input
-              type="number"
-              min={1}
-              max={250}
-              value={radius}
-              onChange={(e) => setRadius(Number(e.target.value))}
-            />
-          </div>
-
-          <div>
-            <Label>{t.campaigns.scheduleForm.minAge}</Label>
-            <Input
-              type="number"
-              min={13}
-              max={65}
-              value={minAge}
-              onChange={(e) => setMinAge(Number(e.target.value))}
-            />
-          </div>
-
-          <div>
-            <Label>{t.campaigns.scheduleForm.maxAge}</Label>
-            <Input
-              type="number"
-              min={13}
-              max={65}
-              value={maxAge}
-              onChange={(e) => setMaxAge(Number(e.target.value))}
-            />
-          </div>
-
-          <div>
-            <Label>{t.campaigns.scheduleForm.totalBudget}</Label>
-            <Input
-              type="number"
-              min={500}
-              value={totalBudget}
-              onChange={(e) => setTotalBudget(Number(e.target.value))}
-            />
-          </div>
-
-          <div>
-            <Label>{t.campaigns.scheduleForm.numDays}</Label>
-            <Input
-              type="number"
-              min={1}
-              max={365}
-              value={numDays}
-              onChange={(e) => setNumDays(Number(e.target.value))}
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <Label>{t.campaigns.scheduleForm.goal}</Label>
-            <Select value={goal} onValueChange={(val) => setGoal(val)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {t.campaigns.scheduleForm.goals.map((g) => (
-                  <SelectItem key={g} value={g}>
-                    {g}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="sm:col-span-2">
-            <Label>{t.campaigns.scheduleForm.platforms} *</Label>
-            <div className="flex flex-wrap gap-2">
-              {ALL_PLATFORMS.map((p) => {
-                const selected = platforms.includes(p);
-                return (
-                  <Button
-                    key={p}
-                    type="button"
-                    size="sm"
-                    variant={selected ? "default" : "outline"}
-                    onClick={() => togglePlatform(p)}
-                  >
-                    {p}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-2.5 pt-4 border-t border-[#E2E8F1]">
-          <Button type="button" variant="outline" onClick={onClose}>
-            {t.common.cancel}
-          </Button>
-          <Button type="submit" disabled={platforms.length === 0}>
-            {t.campaigns.scheduleCampaign}
           </Button>
         </div>
       </form>
