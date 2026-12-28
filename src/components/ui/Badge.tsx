@@ -93,16 +93,37 @@ export function StatusBadge({
   status: string;
   label?: string;
 }) {
+  const colorMap: Record<string, string> = {
+    Active: "bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]",
+    Paused: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
+    Draft: "bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]",
+    Scheduled: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
+    Completed: "bg-[#F5F3FF] text-[#6D28D9] border-[#DDD6FE]",
+  };
+
   return (
-    <span className="inline-flex items-center text-[13.5px] font-normal text-[#334155] whitespace-nowrap">
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-normal border whitespace-nowrap ${
+        colorMap[status] ?? "bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]"
+      }`}
+    >
       {label ?? status}
     </span>
   );
 }
 
 export function PlatformBadge({ platform }: { platform: Platform }) {
+  const styleMap: Record<Platform, string> = {
+    Instagram: "bg-[#FDF2F8] text-[#BE185D] border-[#FBCFE8]",
+    Facebook: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
+    Snapchat: "bg-[#FEFCE8] text-[#A16207] border-[#FEF08A]",
+    TikTok: "bg-[#F1F5F9] text-[#0F172A] border-[#CBD5E1]",
+  };
+
   return (
-    <span className="inline-flex items-center text-[13.5px] font-normal text-[#334155] whitespace-nowrap">
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-normal border whitespace-nowrap ${styleMap[platform]}`}
+    >
       {platform}
     </span>
   );

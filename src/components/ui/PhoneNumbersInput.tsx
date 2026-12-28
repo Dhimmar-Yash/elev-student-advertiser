@@ -176,7 +176,7 @@ export default function PhoneNumbersInput({
             <Badge
               key={phone}
               variant="outline"
-              className="gap-1.5 px-2.5 py-1 rounded-lg bg-[#EFF6FF] border-[#BFDBFE] text-[12px] font-mono text-[#1D4ED8]"
+              className="gap-1.5 px-2.5 py-1 rounded-lg bg-[#EFF6FF] border-[#BFDBFE] text-[12px] text-[#1D4ED8]"
             >
               {phone}
               <button

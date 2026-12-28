@@ -92,6 +92,9 @@ function DataTable<T>({
   const [sortKey, setSortKey] = useState<string | null>(defaultSortKey || null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">(defaultSortDir);
   const [page, setPage] = useState(1);
+  const [currentPageSize, setCurrentPageSize] = useState(pageSize ?? 10);
+
+  const effectivePageSize = pageSize && pageSize > 0 ? currentPageSize : 0;
 
   const filteredData = useMemo(() => {
     if (!searchable || !query.trim() || !searchKeys?.length) return data;
@@ -114,16 +117,16 @@ function DataTable<T>({
   }, [columns, filteredData, sortDir, sortKey]);
 
   const totalPages =
-    pageSize && pageSize > 0
-      ? Math.max(1, Math.ceil(sortedData.length / pageSize))
+    effectivePageSize > 0
+      ? Math.max(1, Math.ceil(sortedData.length / effectivePageSize))
       : 1;
   const safePage = Math.min(page, totalPages);
 
   const paginatedData = useMemo(() => {
-    if (!pageSize || pageSize <= 0) return sortedData;
-    const start = (safePage - 1) * pageSize;
-    return sortedData.slice(start, start + pageSize);
-  }, [pageSize, safePage, sortedData]);
+    if (effectivePageSize <= 0) return sortedData;
+    const start = (safePage - 1) * effectivePageSize;
+    return sortedData.slice(start, start + effectivePageSize);
+  }, [effectivePageSize, safePage, sortedData]);
 
   const handleSort = (col: TableColumn<T>) => {
     if (!col.sortable || !col.sortValue) return;
@@ -261,12 +264,16 @@ function DataTable<T>({
         </table>
       </div>
 
-      {pageSize && pageSize > 0 && sortedData.length > pageSize && (
+      {effectivePageSize > 0 && sortedData.length > 0 && (
         <Pagination
           page={safePage}
-          pageSize={pageSize}
+          pageSize={effectivePageSize}
           total={sortedData.length}
           onPageChange={setPage}
+          onPageSizeChange={(nextSize) => {
+            setCurrentPageSize(nextSize);
+            setPage(1);
+          }}
         />
       )}
     </div>

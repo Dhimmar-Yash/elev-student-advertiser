@@ -60,9 +60,11 @@ export function TargetGroupCampaignsView({
         sortable: true,
         sortValue: (c) => c.platforms.join(", "),
         render: (c) => (
-          <span className="text-[13.5px] font-normal text-[#334155]">
-            {c.platforms.join(", ")}
-          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {c.platforms.map((p) => (
+              <PlatformBadge key={p} platform={p} />
+            ))}
+          </div>
         ),
       },
       {

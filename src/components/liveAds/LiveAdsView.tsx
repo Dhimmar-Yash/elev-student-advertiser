@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useCRMStore } from "@/hooks/useCRMStore";
 import { StatCard } from "@/components/ui/StatCard";
-import { StatusBadge } from "@/components/ui/Badge";
+import { PlatformBadge, StatusBadge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -182,9 +182,11 @@ export function LiveAdsView() {
         sortable: true,
         sortValue: (a) => a.platforms.join(", "),
         render: (ad) => (
-          <span className="text-[13.5px] font-normal text-[#334155]">
-            {ad.platforms.join(", ")}
-          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {ad.platforms.map((p) => (
+              <PlatformBadge key={p} platform={p} />
+            ))}
+          </div>
         ),
       },
       {

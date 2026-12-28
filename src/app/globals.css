@@ -44,20 +44,26 @@
 }
 
 html,
-body {
+body,
+button,
+input,
+select,
+textarea,
+code,
+pre,
+kbd,
+samp,
+svg text {
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+html,
+body {
   background-color: #F3F6FB;
   color: #17243B;
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
 }
 
 @layer components {

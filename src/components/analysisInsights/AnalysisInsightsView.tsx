@@ -186,9 +186,11 @@ export function AnalysisInsightsView() {
         key: "platforms",
         header: t.common.platform,
         render: (row) => (
-          <span className="text-[13.5px] font-normal text-[#334155]">
-            {row.platforms.join(", ")}
-          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {row.platforms.map((p) => (
+              <PlatformBadge key={p} platform={p} />
+            ))}
+          </div>
         ),
       },
       {
