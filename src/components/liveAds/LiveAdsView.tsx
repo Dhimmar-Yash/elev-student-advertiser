@@ -14,12 +14,12 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import { StatCard } from "@/components/ui/StatCard";
 import { Badge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
@@ -27,18 +27,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+} from "@/components/ui/Select";
+import { Table, type TableColumn } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Pagination } from "@/components/ui/Pagination";
-import { SortableHeader } from "@/components/ui/SortableHeader";
-import { SortColumnDef, useTableSort } from "@/hooks/useTableSort";
 import { Advertisement, Platform } from "@/types/crm";
 import {
   calcCPC,
@@ -62,29 +53,6 @@ type SortCriteria =
   | "lowestCpc"
   | "titleAZ";
 
-type AdTableSortKey =
-  | "title"
-  | "platform"
-  | "status"
-  | "views"
-  | "clicks"
-  | "ctr"
-  | "cpc"
-  | "mediaType"
-  | "consumption";
-
-const AD_TABLE_SORT_COLUMNS: Record<AdTableSortKey, SortColumnDef<Advertisement>> = {
-  title: { type: "text", getValue: (a) => a.title },
-  platform: { type: "text", getValue: (a) => a.platforms.join(", ") },
-  status: { type: "status", getValue: (a) => a.status },
-  views: { type: "number", getValue: (a) => a.views },
-  clicks: { type: "number", getValue: (a) => a.clicks },
-  ctr: { type: "number", getValue: (a) => calcCTR(a.clicks, a.views) },
-  cpc: { type: "number", getValue: (a) => calcCPC(a.consumption, a.clicks) },
-  mediaType: { type: "text", getValue: (a) => a.adType },
-  consumption: { type: "number", getValue: (a) => a.consumption },
-};
-
 export function LiveAdsView() {
   const {
     state,
@@ -93,7 +61,7 @@ export function LiveAdsView() {
     openAdDetails,
     deleteAd,
     showToast,
-  } = useCRM();
+  } = useCRMStore();
 
   const [duration, setDuration] = useState("all");
   const [customStart, setCustomStart] = useState("2026-10-01");
@@ -167,23 +135,120 @@ export function LiveAdsView() {
     return { totalAds, totalViews, totalClicks, totalConsumption, ctr };
   }, [filteredAds]);
 
-  const {
-    sortedItems: sortedAds,
-    sortConfig,
-    toggleSort,
-    resetSort,
-  } = useTableSort(filteredAds, AD_TABLE_SORT_COLUMNS);
-
-  const handleColumnSort = (key: AdTableSortKey) => {
-    toggleSort(key);
-    setPage(1);
-  };
-
-  const totalPages = Math.max(1, Math.ceil(sortedAds.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginated = sortedAds.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
+  const columns = useMemo<TableColumn<Advertisement>[]>(
+    () => [
+      {
+        key: "title",
+        header: t.liveAds.columns.adDetails,
+        sortable: true,
+        sortValue: (a) => a.title,
+        render: (ad) => {
+          const camp = state.campaigns.find((c) => c.id === ad.campaignId);
+          return (
+            <div className="flex items-center gap-3 min-w-[230px]">
+              <img
+                src={ad.mediaUrl}
+                alt={ad.title}
+                onClick={() => openAdDetails(ad.slug)}
+                className="w-16 h-11 rounded-lg object-cover border border-[#E2E8F1] shrink-0 cursor-pointer"
+              />
+              <div className="min-w-0">
+                <Link
+                  href={`/live-ads/${ad.slug}`}
+                  className="font-semibold text-[#17243B] hover:text-[#2563EB] text-left block truncate"
+                >
+                  {ad.title}
+                </Link>
+                {camp ? (
+                  <Link
+                    href={`/campaigns/${camp.slug}`}
+                    className="text-[12px] font-medium text-[#52627A] hover:text-[#2563EB] hover:underline truncate block mt-0.5"
+                  >
+                    {camp.name}
+                  </Link>
+                ) : (
+                  <div className="text-[12px] text-[#52627A] truncate mt-0.5">
+                    —
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        key: "platform",
+        header: t.common.platform,
+        sortable: true,
+        sortValue: (a) => a.platforms.join(", "),
+        render: (ad) => (
+          <div className="flex flex-wrap gap-1">
+            {ad.platforms.map((p) => (
+              <PlatformBadge key={p} platform={p} />
+            ))}
+          </div>
+        ),
+      },
+      {
+        key: "views",
+        header: t.common.views,
+        sortable: true,
+        sortValue: (a) => a.views,
+        className: "whitespace-nowrap",
+        render: (ad) => formatNumber(ad.views, lang),
+      },
+      {
+        key: "clicks",
+        header: t.common.clicks,
+        sortable: true,
+        sortValue: (a) => a.clicks,
+        className: "whitespace-nowrap",
+        render: (ad) => formatNumber(ad.clicks, lang),
+      },
+      {
+        key: "ctr",
+        header: t.common.ctr,
+        sortable: true,
+        sortValue: (a) => calcCTR(a.clicks, a.views),
+        className: "whitespace-nowrap",
+        render: (ad) => formatPercent(calcCTR(ad.clicks, ad.views)),
+      },
+      {
+        key: "cpc",
+        header: t.common.cpc,
+        sortable: true,
+        sortValue: (a) => calcCPC(a.consumption, a.clicks),
+        className: "whitespace-nowrap",
+        render: (ad) => `${calcCPC(ad.consumption, ad.clicks).toFixed(2)} ${t.common.nok}`,
+      },
+      {
+        key: "mediaType",
+        header: t.liveAds.columns.mediaType,
+        sortable: true,
+        sortValue: (a) => a.adType,
+        render: (ad) => (
+          <Badge variant="secondary" className="rounded-md">
+            {ad.adType === "Image" ? t.common.image : t.common.video}
+          </Badge>
+        ),
+      },
+      {
+        key: "consumption",
+        header: t.common.consumption,
+        sortable: true,
+        sortValue: (a) => a.consumption,
+        className: "whitespace-nowrap font-semibold",
+        render: (ad) => formatCurrency(ad.consumption, lang),
+      },
+      {
+        key: "status",
+        header: t.common.status,
+        sortable: true,
+        sortValue: (a) => a.status,
+        render: (ad) => <StatusBadge status={ad.status} />,
+      },
+    ],
+    [lang, openAdDetails, state.campaigns, t]
   );
 
   const handleExportCSV = () => {
@@ -199,7 +264,7 @@ export function LiveAdsView() {
       t.common.consumption,
       t.common.status,
     ];
-    const rows = sortedAds.map((a) => [
+    const rows = filteredAds.map((a) => [
       a.title,
       getCampaignName(a.campaignId),
       a.platforms.join(", "),
@@ -349,7 +414,6 @@ export function LiveAdsView() {
             value={sortBy}
             onValueChange={(val) => {
               setSortBy(val as SortCriteria);
-              resetSort();
               setPage(1);
             }}
           >
@@ -387,179 +451,41 @@ export function LiveAdsView() {
 
       {/* Table */}
       <Card className="p-5">
-        <Table>
-          <TableHeader>
-            <TableRow className="crm-thead-row">
-              <SortableHeader
-                label={t.liveAds.columns.adDetails}
-                sortKey="title"
-                sortConfig={sortConfig}
-                onSort={handleColumnSort}
-              />
-              <SortableHeader
-                label={t.common.platform}
-                sortKey="platform"
-                sortConfig={sortConfig}
-                onSort={handleColumnSort}
-              />
-              <SortableHeader
-                label={t.common.views}
-                sortKey="views"
-                sortConfig={sortConfig}
-                onSort={handleColumnSort}
-              />
-              <SortableHeader
-                label={t.common.clicks}
-                sortKey="clicks"
-                sortConfig={sortConfig}
-                onSort={handleColumnSort}
-              />
-              <SortableHeader
-                label={t.common.ctr}
-                sortKey="ctr"
-                sortConfig={sortConfig}
-                onSort={handleColumnSort}
-              />
-              <SortableHeader
-                label={t.common.cpc}
-                sortKey="cpc"
-                sortConfig={sortConfig}
-                onSort={handleColumnSort}
-              />
-              <SortableHeader
-                label={t.liveAds.columns.mediaType}
-                sortKey="mediaType"
-                sortConfig={sortConfig}
-                onSort={handleColumnSort}
-              />
-              <SortableHeader
-                label={t.common.consumption}
-                sortKey="consumption"
-                sortConfig={sortConfig}
-                onSort={handleColumnSort}
-              />
-              <SortableHeader
-                label={t.common.status}
-                sortKey="status"
-                sortConfig={sortConfig}
-                onSort={handleColumnSort}
-              />
-              <th className="crm-th text-right">{t.common.actions}</th>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginated.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={10} className="p-0">
-                  <EmptyState message={t.common.noData} />
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginated.map((ad) => {
-                const ctr = calcCTR(ad.clicks, ad.views);
-                const cpc = calcCPC(ad.consumption, ad.clicks);
-                const camp = state.campaigns.find((c) => c.id === ad.campaignId);
-                return (
-                  <TableRow key={ad.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3 min-w-[230px]">
-                        <img
-                          src={ad.mediaUrl}
-                          alt={ad.title}
-                          onClick={() => openAdDetails(ad.slug)}
-                          className="w-16 h-11 rounded-lg object-cover border border-[#E2E8F1] shrink-0 cursor-pointer"
-                        />
-                        <div className="min-w-0">
-                          <Link
-                            href={`/live-ads/${ad.slug}`}
-                            className="font-semibold text-[#17243B] hover:text-[#2563EB] text-left block truncate"
-                          >
-                            {ad.title}
-                          </Link>
-                          {camp ? (
-                            <Link
-                              href={`/campaigns/${camp.slug}`}
-                              className="text-[12px] font-medium text-[#52627A] hover:text-[#2563EB] hover:underline truncate block mt-0.5"
-                            >
-                              {camp.name}
-                            </Link>
-                          ) : (
-                            <div className="text-[12px] text-[#52627A] truncate mt-0.5">
-                              —
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {ad.platforms.map((p) => (
-                          <PlatformBadge key={p} platform={p} />
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatNumber(ad.views, lang)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatNumber(ad.clicks, lang)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatPercent(ctr)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {cpc.toFixed(2)} {t.common.nok}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className="rounded-md">
-                        {ad.adType === "Image" ? t.common.image : t.common.video}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap font-semibold">
-                      {formatCurrency(ad.consumption, lang)}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={ad.status} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setEditingAd(ad);
-                            setModalOpen(true);
-                          }}
-                          className="px-2 hover:border-[#2563EB] hover:text-[#2563EB]"
-                          title={t.common.edit}
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDelete(ad)}
-                          className="px-2 border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                          title={t.common.delete}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-
-        <Pagination
-          page={safePage}
+        <Table<Advertisement>
+          columns={columns}
+          data={filteredAds}
+          rowKey={(ad) => ad.id}
           pageSize={PAGE_SIZE}
-          total={sortedAds.length}
-          onPageChange={setPage}
+          actionsHeader={t.common.actions}
+          actionsHeaderClassName="text-right"
+          emptyContent={<EmptyState message={t.common.noData} />}
+          renderActions={(ad) => (
+            <div className="inline-flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setEditingAd(ad);
+                  setModalOpen(true);
+                }}
+                className="px-2 hover:border-[#2563EB] hover:text-[#2563EB]"
+                title={t.common.edit}
+              >
+                <Edit3 className="w-4 h-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleDelete(ad)}
+                className="px-2 border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                title={t.common.delete}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
         />
       </Card>
 

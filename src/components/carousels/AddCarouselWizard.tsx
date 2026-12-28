@@ -11,19 +11,17 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import AreaSearchSelect from "@/components/ui/AreaSearchSelect";
 import TargetGroupSearchSelect from "@/components/ui/TargetGroupSearchSelect";
 import { DEFAULT_AREA_ID, getAreaName } from "@/lib/areas";
 import { validateAreaId } from "@/lib/validation";
 import { Advertisement, AppTarget, CouponCarousel, Platform } from "@/types/crm";
 import { StatusBadge } from "@/components/ui/Badge";
-import { SortPillButton } from "@/components/ui/SortableHeader";
-import { SortColumnDef, useTableSort } from "@/hooks/useTableSort";
 import { Modal } from "@/components/ui/Modal";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
@@ -32,7 +30,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/Select";
 import {
   filterTargetGroupsByApp,
   generateUniqueCampaignSlug,
@@ -42,7 +40,7 @@ import {
 const PLATFORMS: Platform[] = ["Instagram", "Facebook", "Snapchat", "TikTok"];
 
 export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
-  const { state, t, lang, addCarousel, showToast } = useCRM();
+  const { state, t, lang, addCarousel, showToast } = useCRMStore();
 
   const [application, setApplication] = useState<AppTarget>("Studentkalender");
   const [targetGroupId, setTargetGroupId] = useState<string>(
@@ -128,37 +126,7 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
     );
   }, [state.ads, application]);
 
-  const campaignMap = useMemo(
-    () => new Map(state.campaigns.map((c) => [c.id, c])),
-    [state.campaigns]
-  );
-
-  const adSortColumns = useMemo<
-    Record<
-      "title" | "campaignName" | "endDate" | "status",
-      SortColumnDef<Advertisement>
-    >
-  >(
-    () => ({
-      title: { type: "text", getValue: (a) => a.title },
-      campaignName: {
-        type: "text",
-        getValue: (a) => campaignMap.get(a.campaignId)?.name || "",
-      },
-      endDate: {
-        type: "date",
-        getValue: (a) => campaignMap.get(a.campaignId)?.endDate || "",
-      },
-      status: { type: "status", getValue: (a) => a.status },
-    }),
-    [campaignMap]
-  );
-
-  const {
-    sortedItems: sortedAvailableAds,
-    sortConfig: adSortConfig,
-    toggleSort: toggleAdSort,
-  } = useTableSort(availableAds, adSortColumns);
+  const sortedAvailableAds = availableAds;
 
   const selectedAds = useMemo(
     () => state.ads.filter((ad) => selectedAdIds.includes(ad.id)),
@@ -298,34 +266,6 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
               {selectedAdIds.length} selected
             </span>
           </div>
-          {availableAds.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <SortPillButton
-                label={t.liveAds.form.title}
-                sortKey="title"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-              <SortPillButton
-                label={t.liveAds.form.campaign}
-                sortKey="campaignName"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-              <SortPillButton
-                label={t.common.endDate}
-                sortKey="endDate"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-              <SortPillButton
-                label={t.common.status}
-                sortKey="status"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-            </div>
-          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

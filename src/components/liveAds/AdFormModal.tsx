@@ -6,8 +6,8 @@ import { Modal } from "@/components/ui/Modal";
 import PhoneNumbersInput from "@/components/ui/PhoneNumbersInput";
 import TargetGroupSearchSelect from "@/components/ui/TargetGroupSearchSelect";
 import SearchableSelect from "@/components/ui/SearchableSelect";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert } from "@/components/ui/alert";
@@ -17,8 +17,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { useCRM } from "@/context/CRMContext";
+} from "@/components/ui/Select";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import { validatePhoneArray } from "@/lib/validation";
 import {
   AdMediaType,
@@ -49,7 +49,7 @@ export function AdFormModal({
   editingAd,
   presetCampaignId,
 }: AdFormModalProps) {
-  const { state, t, lang, addAd, updateAd, deleteAd, showToast } = useCRM();
+  const { state, t, lang, addAd, updateAd, deleteAd, showToast } = useCRMStore();
 
   const [title, setTitle] = useState("");
   const [campaignId, setCampaignId] = useState("");

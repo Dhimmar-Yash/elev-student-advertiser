@@ -10,17 +10,17 @@ import {
   KeyRound,
   AlertCircle,
 } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useCRMStore } from "@/hooks/useCRMStore";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 
 type AuthMode = "login" | "forgot" | "emailSent" | "resetPassword";
 
 export function AuthScreen() {
-  const { t, auth, login, updateAdminPassword, showToast } = useCRM();
+  const { t, auth, login, updateAdminPassword, showToast } = useCRMStore();
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState(auth.adminEmail);
   const [password, setPassword] = useState(auth.password);

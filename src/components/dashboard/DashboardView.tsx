@@ -25,11 +25,11 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { useCRM } from "@/context/CRMContext";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import { StatCard } from "@/components/ui/StatCard";
 import { AppBadge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
@@ -38,19 +38,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/Select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, type TableColumn } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Pagination } from "@/components/ui/Pagination";
-import { SortableHeader } from "@/components/ui/SortableHeader";
-import { SortColumnDef, useTableSort } from "@/hooks/useTableSort";
 import { AppTarget, Campaign, Platform } from "@/types/crm";
 import {
   calcCPC,
@@ -65,29 +56,8 @@ import {
 const PLATFORMS: Platform[] = ["Instagram", "Facebook", "Snapchat", "TikTok"];
 const PAGE_SIZE = 10;
 
-type DashboardSortKey =
-  | "name"
-  | "application"
-  | "platform"
-  | "status"
-  | "budget"
-  | "consumption"
-  | "clicks"
-  | "views";
-
-const DASHBOARD_SORT_COLUMNS: Record<DashboardSortKey, SortColumnDef<Campaign>> = {
-  name: { type: "text", getValue: (c) => c.name },
-  application: { type: "text", getValue: (c) => c.application },
-  platform: { type: "text", getValue: (c) => c.platforms.join(", ") },
-  status: { type: "status", getValue: (c) => c.status },
-  budget: { type: "number", getValue: (c) => c.budget },
-  consumption: { type: "number", getValue: (c) => c.consumption },
-  clicks: { type: "number", getValue: (c) => c.clicks },
-  views: { type: "number", getValue: (c) => c.views },
-};
-
 export function DashboardView() {
-  const { state, t, lang, openCampaignDetails } = useCRM();
+  const { state, t, lang, openCampaignDetails } = useCRMStore();
 
   const [duration, setDuration] = useState<string>("overall");
   const [customStart, setCustomStart] = useState<string>("2026-08-01");
@@ -203,25 +173,84 @@ export function DashboardView() {
       .slice(0, recentCount);
   }, [filteredCampaigns, recentCount]);
 
-  const {
-    sortedItems: sortedRecentCampaigns,
-    sortConfig,
-    toggleSort,
-  } = useTableSort(recentCampaigns, DASHBOARD_SORT_COLUMNS);
-
-  const handleSort = (key: DashboardSortKey) => {
-    toggleSort(key);
-    setPage(1);
-  };
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(sortedRecentCampaigns.length / PAGE_SIZE)
-  );
-  const safePage = Math.min(page, totalPages);
-  const paginatedRecentCampaigns = sortedRecentCampaigns.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
+  const recentColumns = useMemo<TableColumn<Campaign>[]>(
+    () => [
+      {
+        key: "name",
+        header: t.dashboard.campaignName,
+        sortable: true,
+        sortValue: (c) => c.name,
+        render: (c) => (
+          <Link
+            href={`/campaigns/${c.slug}`}
+            onClick={(e) => e.stopPropagation()}
+            className="font-semibold text-[#17243B] hover:text-[#2563EB] transition-colors"
+          >
+            {c.name}
+          </Link>
+        ),
+      },
+      {
+        key: "application",
+        header: t.common.application,
+        sortable: true,
+        sortValue: (c) => c.application,
+        render: (c) => <AppBadge app={c.application} />,
+      },
+      {
+        key: "platform",
+        header: t.common.platform,
+        sortable: true,
+        sortValue: (c) => c.platforms.join(", "),
+        render: (c) => (
+          <div className="flex flex-wrap gap-1">
+            {c.platforms.map((p) => (
+              <PlatformBadge key={p} platform={p} />
+            ))}
+          </div>
+        ),
+      },
+      {
+        key: "budget",
+        header: t.common.budget,
+        sortable: true,
+        sortValue: (c) => c.budget,
+        className: "whitespace-nowrap font-medium",
+        render: (c) => formatCurrency(c.budget, lang),
+      },
+      {
+        key: "consumption",
+        header: t.common.consumption,
+        sortable: true,
+        sortValue: (c) => c.consumption,
+        className: "whitespace-nowrap font-medium",
+        render: (c) => formatCurrency(c.consumption, lang),
+      },
+      {
+        key: "clicks",
+        header: t.common.clicks,
+        sortable: true,
+        sortValue: (c) => c.clicks,
+        className: "whitespace-nowrap",
+        render: (c) => formatNumber(c.clicks, lang),
+      },
+      {
+        key: "views",
+        header: t.common.views,
+        sortable: true,
+        sortValue: (c) => c.views,
+        className: "whitespace-nowrap",
+        render: (c) => formatNumber(c.views, lang),
+      },
+      {
+        key: "status",
+        header: t.common.status,
+        sortable: true,
+        sortValue: (c) => c.status,
+        render: (c) => <StatusBadge status={c.status} />,
+      },
+    ],
+    [lang, t]
   );
 
   const handleExportDashboardCSV = () => {
@@ -267,7 +296,7 @@ export function DashboardView() {
       t.common.views,
       t.common.status,
     ];
-    const rows = sortedRecentCampaigns.map((c) => [
+    const rows = recentCampaigns.map((c) => [
       c.name,
       c.application,
       c.platforms.join(", "),
@@ -609,118 +638,14 @@ export function DashboardView() {
           </Button>
         </div>
 
-        <Table className="[&_th]:py-2.5 [&_td]:py-2.5">
-          <TableHeader>
-            <TableRow className="crm-thead-row">
-              <SortableHeader
-                label={t.dashboard.campaignName}
-                sortKey="name"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.application}
-                sortKey="application"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.platform}
-                sortKey="platform"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.budget}
-                sortKey="budget"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.consumption}
-                sortKey="consumption"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.clicks}
-                sortKey="clicks"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.views}
-                sortKey="views"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.status}
-                sortKey="status"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedRecentCampaigns.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="p-0">
-                  <EmptyState message={t.common.noData} />
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginatedRecentCampaigns.map((c) => (
-                <TableRow
-                  key={c.id}
-                  onClick={() => openCampaignDetails(c.slug)}
-                  className="cursor-pointer"
-                >
-                  <TableCell className="font-semibold">
-                    <Link
-                      href={`/campaigns/${c.slug}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="text-[#17243B] hover:text-[#2563EB] transition-colors"
-                    >
-                      {c.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <AppBadge app={c.application} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {c.platforms.map((p) => (
-                        <PlatformBadge key={p} platform={p} />
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap font-medium">
-                    {formatCurrency(c.budget, lang)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap font-medium">
-                    {formatCurrency(c.consumption, lang)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {formatNumber(c.clicks, lang)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {formatNumber(c.views, lang)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={c.status} />
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-
-        <Pagination
-          page={safePage}
+        <Table<Campaign>
+          columns={recentColumns}
+          data={recentCampaigns}
+          rowKey={(c) => c.id}
           pageSize={PAGE_SIZE}
-          total={sortedRecentCampaigns.length}
-          onPageChange={setPage}
+          onRowClick={(c) => openCampaignDetails(c.slug)}
+          emptyContent={<EmptyState message={t.common.noData} />}
+          className="[&_th]:py-2.5 [&_td]:py-2.5"
         />
       </Card>
     </div>

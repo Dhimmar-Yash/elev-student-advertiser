@@ -2,8 +2,8 @@
 
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
-import { Button } from "@/components/ui/button";
+import { useCRMStore } from "@/hooks/useCRMStore";
+import { Button } from "@/components/ui/Button";
 
 interface PaginationProps {
   page: number;
@@ -18,7 +18,7 @@ export function Pagination({
   total,
   onPageChange,
 }: PaginationProps) {
-  const { t } = useCRM();
+  const { t } = useCRMStore();
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(total, page * pageSize);

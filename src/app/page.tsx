@@ -2,11 +2,11 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useCRM } from "@/context/CRMContext";
+import { useCRMStore } from "@/hooks/useCRMStore";
 
 export default function RootPage() {
   const router = useRouter();
-  const { auth, hydrated } = useCRM();
+  const { auth, hydrated } = useCRMStore();
 
   useEffect(() => {
     if (hydrated && auth.isAuthenticated) {

@@ -14,26 +14,13 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import { AppBadge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
 import { StatCard } from "@/components/ui/StatCard";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SortPillButton } from "@/components/ui/SortableHeader";
-import { SortColumnDef, useTableSort } from "@/hooks/useTableSort";
-import { Advertisement } from "@/types/crm";
 import { formatCurrency, formatNumber } from "@/lib/utils";
-
-const CAROUSEL_AD_SORT_COLUMNS: Record<
-  "title" | "status" | "views" | "clicks",
-  SortColumnDef<Advertisement>
-> = {
-  title: { type: "text", getValue: (a) => a.title },
-  status: { type: "status", getValue: (a) => a.status },
-  views: { type: "number", getValue: (a) => a.views },
-  clicks: { type: "number", getValue: (a) => a.clicks },
-};
 
 export function CarouselDetailsView({
   carouselSlug,
@@ -49,7 +36,7 @@ export function CarouselDetailsView({
     openAdDetails,
     updateCarousel,
     showToast,
-  } = useCRM();
+  } = useCRMStore();
 
   const carousel = state.carousels.find((c) => c.slug === carouselSlug);
 
@@ -61,11 +48,7 @@ export function CarouselDetailsView({
     [state.ads, carousel]
   );
 
-  const {
-    sortedItems: sortedCarouselAds,
-    sortConfig: adSortConfig,
-    toggleSort: toggleAdSort,
-  } = useTableSort(carouselAds, CAROUSEL_AD_SORT_COLUMNS);
+  const sortedCarouselAds = carouselAds;
 
   if (!carousel) {
     return (
@@ -187,34 +170,6 @@ export function CarouselDetailsView({
           <h2 className="crm-section-title">
             {t.carousels.details.carouselAds} ({carouselAds.length})
           </h2>
-          {carouselAds.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <SortPillButton
-                label={t.liveAds.form.title}
-                sortKey="title"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-              <SortPillButton
-                label={t.common.status}
-                sortKey="status"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-              <SortPillButton
-                label={t.common.views}
-                sortKey="views"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-              <SortPillButton
-                label={t.common.clicks}
-                sortKey="clicks"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-            </div>
-          )}
         </div>
 
         {sortedCarouselAds.length === 0 ? (

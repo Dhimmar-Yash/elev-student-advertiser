@@ -12,16 +12,15 @@ import {
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useCRMStore } from "@/hooks/useCRMStore";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Pagination } from "@/components/ui/Pagination";
-import { SortableHeader } from "@/components/ui/SortableHeader";
+import { Table, type TableColumn } from "@/components/ui/Table";
 import { AppBadge, Badge, PlatformBadge } from "@/components/ui/Badge";
 import SearchableSelect from "@/components/ui/SearchableSelect";
 import {
@@ -30,8 +29,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { useTableSort } from "@/hooks/useTableSort";
+} from "@/components/ui/Select";
 import { AppTarget, Platform, TrackingLink } from "@/types/crm";
 
 interface EnrichedTrackingLink extends TrackingLink {
@@ -73,7 +71,7 @@ type SortKey =
 const PAGE_SIZE = 10;
 
 export function LinksTrackingView() {
-  const { t, lang, showToast, setTrackingLinks } = useCRM();
+  const { t, lang, showToast, setTrackingLinks } = useCRMStore();
 
   const [data, setData] = useState<TrackingLinksResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -149,22 +147,130 @@ export function LinksTrackingView() {
     });
   }, [data?.links, search, appFilter, placementFilter]);
 
-  const { sortConfig, toggleSort, sortedItems } = useTableSort<
-    EnrichedTrackingLink,
-    SortKey
-  >(filteredLinks, {
-    campaignId: { type: "text", getValue: (l) => l.campaignName || l.campaignId },
-    adId: { type: "text", getValue: (l) => l.adTitle || l.adId },
-    application: { type: "text", getValue: (l) => l.application },
-    placement: { type: "text", getValue: (l) => l.placement },
-    inAppAdClicks: { type: "number", getValue: (l) => l.inAppAdClicks ?? 0 },
-    branchClicks: { type: "number", getValue: (l) => l.branchClicks },
-  });
-
-  const totalPages = Math.max(1, Math.ceil(sortedItems.length / PAGE_SIZE));
-  const paginatedLinks = sortedItems.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE
+  const columns = useMemo<TableColumn<EnrichedTrackingLink>[]>(
+    () => [
+      {
+        key: "campaignId",
+        header: t.publishCalendar.campaign,
+        sortable: true,
+        sortValue: (l) => l.campaignName || l.campaignId,
+        render: (link) => (
+          <>
+            {link.campaignSlug ? (
+              <Link
+                href={`/campaigns/${link.campaignSlug}`}
+                className="font-semibold text-[#2563EB] hover:underline block"
+              >
+                {link.campaignName || link.campaignId}
+              </Link>
+            ) : (
+              <div className="font-semibold text-[#17243B]">
+                {link.campaignName || link.campaignId}
+              </div>
+            )}
+            <div className="text-[11px] font-mono text-[#71809A]">
+              ID: {link.campaignId}
+            </div>
+          </>
+        ),
+      },
+      {
+        key: "adId",
+        header: t.linksTracking.adLabel,
+        sortable: true,
+        sortValue: (l) => l.adTitle || l.adId,
+        render: (link) => (
+          <>
+            {link.adSlug ? (
+              <Link
+                href={`/live-ads/${link.adSlug}`}
+                className="font-semibold text-[#17243B] hover:text-[#2563EB] block"
+              >
+                {link.adTitle || link.adId}
+              </Link>
+            ) : (
+              <div className="font-semibold text-[#17243B]">
+                {link.adTitle || link.adId}
+              </div>
+            )}
+            <div className="text-[11px] font-mono text-[#71809A]">
+              ID: {link.adId}
+            </div>
+          </>
+        ),
+      },
+      {
+        key: "application",
+        header: t.common.application,
+        sortable: true,
+        sortValue: (l) => l.application,
+        render: (link) => <AppBadge app={link.application} />,
+      },
+      {
+        key: "placement",
+        header: t.linksTracking.placement,
+        sortable: true,
+        sortValue: (l) => l.placement,
+        render: (link) => <PlatformBadge platform={link.placement} />,
+      },
+      {
+        key: "destinationUrl",
+        header: t.linksTracking.destinationUrl,
+        className: "max-w-[190px]",
+        render: (link) => (
+          <span
+            title={link.destinationUrl}
+            className="block truncate font-mono text-[12px] text-[#52627A]"
+          >
+            {link.destinationUrl}
+          </span>
+        ),
+      },
+      {
+        key: "branchLink",
+        header: t.linksTracking.branchLink,
+        className: "max-w-[230px]",
+        render: (link) => (
+          <>
+            <span
+              title={link.branchLink}
+              className="block truncate font-mono text-[12px] font-semibold text-[#2563EB]"
+            >
+              {link.branchLink}
+            </span>
+            <div className="mt-1">
+              <Badge
+                variant={
+                  link.linkMode === "branch_live" ? "default" : "secondary"
+                }
+                className="text-[10px] py-0 px-2"
+              >
+                {link.linkMode === "branch_live"
+                  ? t.linksTracking.linkModeLive
+                  : t.linksTracking.linkModePreview}
+              </Badge>
+            </div>
+          </>
+        ),
+      },
+      {
+        key: "inAppAdClicks",
+        header: t.linksTracking.inAppClicks,
+        sortable: true,
+        sortValue: (l) => l.inAppAdClicks ?? 0,
+        className: "font-semibold text-[#17243B]",
+        render: (link) => (link.inAppAdClicks ?? 0).toLocaleString(),
+      },
+      {
+        key: "branchClicks",
+        header: t.linksTracking.branchClicks,
+        sortable: true,
+        sortValue: (l) => l.branchClicks,
+        className: "font-semibold text-purple-700",
+        render: (link) => link.branchClicks.toLocaleString(),
+      },
+    ],
+    [t]
   );
 
   const handleCopy = async (url: string) => {
@@ -388,171 +494,35 @@ export function LinksTrackingView() {
 
       {/* Tracking Links Table */}
       <Card className="p-4">
-        <div className="crm-table-wrap">
-          <table className="crm-table">
-            <thead>
-              <tr className="crm-thead-row">
-                <SortableHeader
-                  label={t.publishCalendar.campaign}
-                  sortKey="campaignId"
-                  sortConfig={sortConfig}
-                  onSort={toggleSort}
-                />
-                <SortableHeader
-                  label={t.linksTracking.adLabel}
-                  sortKey="adId"
-                  sortConfig={sortConfig}
-                  onSort={toggleSort}
-                />
-                <SortableHeader
-                  label={t.common.application}
-                  sortKey="application"
-                  sortConfig={sortConfig}
-                  onSort={toggleSort}
-                />
-                <SortableHeader
-                  label={t.linksTracking.placement}
-                  sortKey="placement"
-                  sortConfig={sortConfig}
-                  onSort={toggleSort}
-                />
-                <th className="crm-th">{t.linksTracking.destinationUrl}</th>
-                <th className="crm-th">{t.linksTracking.branchLink}</th>
-                <SortableHeader
-                  label={t.linksTracking.inAppClicks}
-                  sortKey="inAppAdClicks"
-                  sortConfig={sortConfig}
-                  onSort={toggleSort}
-                />
-                <SortableHeader
-                  label={t.linksTracking.branchClicks}
-                  sortKey="branchClicks"
-                  sortConfig={sortConfig}
-                  onSort={toggleSort}
-                />
-                <th className="crm-th" />
-              </tr>
-            </thead>
-            <tbody>
-              {!loading && paginatedLinks.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="crm-td text-center">
-                    <EmptyState message={t.common.noData} />
-                  </td>
-                </tr>
-              ) : (
-                paginatedLinks.map((link) => (
-                  <tr key={link.id}>
-                    <td className="crm-td">
-                      {link.campaignSlug ? (
-                        <Link
-                          href={`/campaigns/${link.campaignSlug}`}
-                          className="font-semibold text-[#2563EB] hover:underline block"
-                        >
-                          {link.campaignName || link.campaignId}
-                        </Link>
-                      ) : (
-                        <div className="font-semibold text-[#17243B]">
-                          {link.campaignName || link.campaignId}
-                        </div>
-                      )}
-                      <div className="text-[11px] font-mono text-[#71809A]">
-                        ID: {link.campaignId}
-                      </div>
-                    </td>
-                    <td className="crm-td">
-                      {link.adSlug ? (
-                        <Link
-                          href={`/live-ads/${link.adSlug}`}
-                          className="font-semibold text-[#17243B] hover:text-[#2563EB] block"
-                        >
-                          {link.adTitle || link.adId}
-                        </Link>
-                      ) : (
-                        <div className="font-semibold text-[#17243B]">
-                          {link.adTitle || link.adId}
-                        </div>
-                      )}
-                      <div className="text-[11px] font-mono text-[#71809A]">
-                        ID: {link.adId}
-                      </div>
-                    </td>
-                    <td className="crm-td">
-                      <AppBadge app={link.application} />
-                    </td>
-                    <td className="crm-td">
-                      <PlatformBadge platform={link.placement} />
-                    </td>
-                    <td className="crm-td max-w-[190px]">
-                      <span
-                        title={link.destinationUrl}
-                        className="block truncate font-mono text-[12px] text-[#52627A]"
-                      >
-                        {link.destinationUrl}
-                      </span>
-                    </td>
-                    <td className="crm-td max-w-[230px]">
-                      <span
-                        title={link.branchLink}
-                        className="block truncate font-mono text-[12px] font-semibold text-[#2563EB]"
-                      >
-                        {link.branchLink}
-                      </span>
-                      <div className="mt-1">
-                        <Badge
-                          variant={
-                            link.linkMode === "branch_live"
-                              ? "default"
-                              : "secondary"
-                          }
-                          className="text-[10px] py-0 px-2"
-                        >
-                          {link.linkMode === "branch_live"
-                            ? t.linksTracking.linkModeLive
-                            : t.linksTracking.linkModePreview}
-                        </Badge>
-                      </div>
-                    </td>
-                    <td className="crm-td font-semibold text-[#17243B]">
-                      {(link.inAppAdClicks ?? 0).toLocaleString()}
-                    </td>
-                    <td className="crm-td font-semibold text-purple-700">
-                      {link.branchClicks.toLocaleString()}
-                    </td>
-                    <td className="crm-td whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleCopy(link.branchLink)}
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                          {t.linksTracking.copyLink}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => handleTestLink(link)}
-                        >
-                          <FlaskConical className="w-3.5 h-3.5" />
-                          {t.linksTracking.testLink}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <Pagination
-          page={Math.min(page, totalPages)}
+        <Table<EnrichedTrackingLink>
+          columns={columns}
+          data={filteredLinks}
+          rowKey={(link) => link.id}
+          loading={loading}
           pageSize={PAGE_SIZE}
-          total={sortedItems.length}
-          onPageChange={setPage}
+          emptyContent={<EmptyState message={t.common.noData} />}
+          renderActions={(link) => (
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleCopy(link.branchLink)}
+              >
+                <Copy className="w-3.5 h-3.5" />
+                {t.linksTracking.copyLink}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => handleTestLink(link)}
+              >
+                <FlaskConical className="w-3.5 h-3.5" />
+                {t.linksTracking.testLink}
+              </Button>
+            </div>
+          )}
         />
       </Card>
 

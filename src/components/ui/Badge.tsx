@@ -1,47 +1,98 @@
 "use client";
 
 import React from "react";
-import { cva, type VariantProps } from "class-variance-authority";
-import { useCRM } from "@/context/CRMContext";
 import { cn } from "@/lib/utils";
-import { AppTarget, Platform } from "@/types/crm";
+import type { AppTarget, Platform } from "@/types/crm";
 
-const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap transition-colors",
-  {
-    variants: {
-      variant: {
-        default: "border-transparent bg-[#2563EB] text-white",
-        secondary: "border-slate-300 bg-slate-100 text-[#26364D]",
-        destructive: "border-red-200 bg-red-50 text-red-800",
-        outline: "border-[#CBD5E1] text-[#17243B]",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-);
+export type BadgeVariant =
+  | "default"
+  | "secondary"
+  | "destructive"
+  | "outline"
+  | "active"
+  | "planned"
+  | "paused"
+  | "draft"
+  | "completed"
+  | "pendingApproval"
+  | "pill";
 
-export interface BadgeProps
-  extends React.HTMLAttributes<HTMLSpanElement>,
-    VariantProps<typeof badgeVariants> {}
-
-export function Badge({ className, variant, ...props }: BadgeProps) {
-  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+  variant?: BadgeVariant;
+  status?: string;
+  children: React.ReactNode;
 }
 
-export function StatusBadge({ status }: { status: string }) {
-  const { t } = useCRM();
+const variantClasses: Record<BadgeVariant, string> = {
+  default: "bg-[#eaf0fa] text-[#536987] border border-transparent",
+  secondary: "bg-slate-100 text-[#26364D] border border-slate-300",
+  destructive: "bg-red-50 text-red-800 border border-red-200",
+  outline: "bg-transparent text-[#17243B] border border-[#CBD5E1]",
+  active: "bg-[#dcfce7] text-[#166534] border border-transparent",
+  planned: "bg-[#dbeafe] text-[#1d4ed8] border border-transparent",
+  paused: "bg-[#fef3c7] text-[#92400e] border border-transparent",
+  draft: "bg-[#eef2f7] text-[#475569] border border-transparent",
+  completed: "bg-[#ede9fe] text-[#6d28d9] border border-transparent",
+  pendingApproval: "bg-[#ffedd5] text-[#9a3412] border border-transparent",
+  pill: "bg-brand-pill-bg text-brand-pill-text font-normal px-[10px] py-[5px] text-[12px] rounded-[99px] border border-transparent",
+};
 
-  const labelMap: Record<string, string> = {
-    Active: t.common.active,
-    Paused: t.common.paused,
-    Draft: t.common.draft,
-    Scheduled: t.common.scheduled,
-    Completed: t.common.completed,
-  };
+export function resolveStatusBadgeVariant(status?: string): BadgeVariant {
+  switch (status) {
+    case "Aktiv":
+    case "Active":
+      return "active";
+    case "Planlagt":
+    case "Scheduled":
+      return "planned";
+    case "Pauset":
+    case "Paused":
+      return "paused";
+    case "Utkast":
+    case "Draft":
+      return "draft";
+    case "Fullført":
+    case "Completed":
+      return "completed";
+    case "Til godkjenning":
+    case "Til-godkjenning":
+    case "Pending approval":
+      return "pendingApproval";
+    default:
+      return "default";
+  }
+}
 
+export function Badge({
+  variant,
+  status,
+  className = "",
+  children,
+  ...props
+}: BadgeProps) {
+  const resolvedVariant = variant ?? resolveStatusBadgeVariant(status);
+  const baseClass =
+    resolvedVariant === "pill"
+      ? "inline-flex items-center whitespace-nowrap"
+      : "inline-flex items-center whitespace-nowrap px-[9px] py-[5px] rounded-[30px] text-[11px] font-bold leading-none";
+
+  return (
+    <span
+      className={cn(baseClass, variantClasses[resolvedVariant], className)}
+      {...props}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function StatusBadge({
+  status,
+  label,
+}: {
+  status: string;
+  label?: string;
+}) {
   const colorMap: Record<string, string> = {
     Active: "bg-emerald-50 text-emerald-800 border-emerald-300",
     Paused: "bg-amber-50 text-amber-800 border-amber-300",
@@ -67,7 +118,7 @@ export function StatusBadge({ status }: { status: string }) {
       <span
         className={`w-1.5 h-1.5 rounded-full ${dotMap[status] ?? "bg-slate-500"}`}
       />
-      {labelMap[status] ?? status}
+      {label ?? status}
     </span>
   );
 }
@@ -91,27 +142,21 @@ export function PlatformBadge({ platform }: { platform: Platform }) {
   );
 }
 
-export function AppBadge({ app }: { app: AppTarget }) {
-  const { t } = useCRM();
-  const label =
-    app === "Both Apps"
-      ? t.common.bothApps
-      : app === "Studentkalender"
-      ? t.common.studentkalender
-      : t.common.elevkalender;
-
+export function AppBadge({ app, label }: { app: AppTarget; label?: string }) {
   const style =
     app === "Studentkalender"
       ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#93C5FD]"
       : app === "Elevkalender"
-      ? "bg-teal-50 text-teal-800 border-teal-300"
-      : "bg-indigo-50 text-indigo-800 border-indigo-300";
+        ? "bg-teal-50 text-teal-800 border-teal-300"
+        : "bg-indigo-50 text-indigo-800 border-indigo-300";
 
   return (
     <span
       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold border whitespace-nowrap ${style}`}
     >
-      {label}
+      {label ?? app}
     </span>
   );
 }
+
+export default Badge;

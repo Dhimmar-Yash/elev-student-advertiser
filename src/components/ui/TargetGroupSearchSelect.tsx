@@ -2,8 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, Users, X } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
-import { Input } from "@/components/ui/input";
+import { useCRMStore } from "@/hooks/useCRMStore";
+import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/utils";
 import { TargetGroup } from "@/types/crm";
 
@@ -36,7 +36,7 @@ export default function TargetGroupSearchSelect({
   className = "",
   buttonClassName = "",
 }: TargetGroupSearchSelectProps) {
-  const { state, t } = useCRM();
+  const { state, t } = useCRMStore();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);

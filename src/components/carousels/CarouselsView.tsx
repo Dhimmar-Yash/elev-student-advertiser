@@ -3,13 +3,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Plus, Search, SlidersHorizontal } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import { PlatformBadge, StatusBadge } from "@/components/ui/Badge";
 import AreaSearchSelect from "@/components/ui/AreaSearchSelect";
 import TargetGroupSearchSelect from "@/components/ui/TargetGroupSearchSelect";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
@@ -17,18 +17,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+} from "@/components/ui/Select";
+import { Table, type TableColumn } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Pagination } from "@/components/ui/Pagination";
-import { SortableHeader } from "@/components/ui/SortableHeader";
-import { SortColumnDef, useTableSort } from "@/hooks/useTableSort";
 import { AppTarget, CarouselStatus, CouponCarousel, Platform } from "@/types/crm";
 import {
   formatCurrency,
@@ -39,43 +30,13 @@ import {
 const PLATFORMS: Platform[] = ["Instagram", "Facebook", "Snapchat", "TikTok"];
 const PAGE_SIZE = 10;
 
-type CarouselSortKey =
-  | "campaignName"
-  | "area"
-  | "platform"
-  | "coupon"
-  | "createdDate"
-  | "startDate"
-  | "endDate"
-  | "budget"
-  | "clicks"
-  | "views"
-  | "status";
-
-const CAROUSEL_SORT_COLUMNS: Record<
-  CarouselSortKey,
-  SortColumnDef<CouponCarousel>
-> = {
-  campaignName: { type: "text", getValue: (c) => c.campaignName },
-  area: { type: "text", getValue: (c) => c.area },
-  platform: { type: "text", getValue: (c) => c.platform },
-  coupon: { type: "text", getValue: (c) => c.coupon },
-  createdDate: { type: "date", getValue: (c) => c.createdDate },
-  startDate: { type: "date", getValue: (c) => c.startDate },
-  endDate: { type: "date", getValue: (c) => c.endDate },
-  budget: { type: "number", getValue: (c) => c.budget },
-  clicks: { type: "number", getValue: (c) => c.clicks },
-  views: { type: "number", getValue: (c) => c.views },
-  status: { type: "status", getValue: (c) => c.status },
-};
-
 export function CarouselsView() {
   const {
     state,
     t,
     lang,
     openCarouselDetails,
-  } = useCRM();
+  } = useCRMStore();
 
   const [search, setSearch] = useState("");
   const [duration, setDuration] = useState("all");
@@ -90,7 +51,6 @@ export function CarouselsView() {
   const [areaFilter, setAreaFilter] = useState<number | "ALL">("ALL");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [page, setPage] = useState(1);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -128,7 +88,6 @@ export function CarouselsView() {
     setPlatformFilter("All");
     setStatusFilter("All");
     setAppFilter("All");
-    setPage(1);
   };
 
   const filtered = useMemo(() => {
@@ -176,22 +135,103 @@ export function CarouselsView() {
     areaFilter,
   ]);
 
-  const {
-    sortedItems: sortedCarousels,
-    sortConfig,
-    toggleSort,
-  } = useTableSort(filtered, CAROUSEL_SORT_COLUMNS);
-
-  const handleSort = (key: CarouselSortKey) => {
-    toggleSort(key);
-    setPage(1);
-  };
-
-  const totalPages = Math.max(1, Math.ceil(sortedCarousels.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginatedCarousels = sortedCarousels.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
+  const columns = useMemo<TableColumn<CouponCarousel>[]>(
+    () => [
+      {
+        key: "campaignName",
+        header: t.dashboard.campaignName,
+        sortable: true,
+        sortValue: (car) => car.campaignName,
+        render: (car) => (
+          <Link
+            href={`/coupon-carousels/${car.slug}`}
+            onClick={(e) => e.stopPropagation()}
+            className="font-semibold text-[#17243B] hover:text-[#2563EB]"
+          >
+            {car.campaignName}
+          </Link>
+        ),
+      },
+      {
+        key: "area",
+        header: t.common.area,
+        sortable: true,
+        sortValue: (car) => car.area,
+        className: "whitespace-nowrap",
+        render: (car) => car.area,
+      },
+      {
+        key: "platform",
+        header: t.common.platform,
+        sortable: true,
+        sortValue: (car) => car.platform,
+        render: (car) => <PlatformBadge platform={car.platform} />,
+      },
+      {
+        key: "coupon",
+        header: t.carousels.coupon,
+        sortable: true,
+        sortValue: (car) => car.coupon,
+        className: "text-[13px] font-semibold text-[#2563EB]",
+        render: (car) => car.coupon,
+      },
+      {
+        key: "createdDate",
+        header: t.common.createdDate,
+        sortable: true,
+        sortValue: (car) => car.createdDate,
+        className: "whitespace-nowrap text-[13px] text-[#52627A]",
+        render: (car) => car.createdDate,
+      },
+      {
+        key: "startDate",
+        header: t.common.startDate,
+        sortable: true,
+        sortValue: (car) => car.startDate,
+        className: "whitespace-nowrap text-[13px]",
+        render: (car) => car.startDate,
+      },
+      {
+        key: "endDate",
+        header: t.common.endDate,
+        sortable: true,
+        sortValue: (car) => car.endDate,
+        className: "whitespace-nowrap text-[13px]",
+        render: (car) => car.endDate,
+      },
+      {
+        key: "budget",
+        header: t.common.budget,
+        sortable: true,
+        sortValue: (car) => car.budget,
+        className: "whitespace-nowrap font-medium",
+        render: (car) => formatCurrency(car.budget, lang),
+      },
+      {
+        key: "clicks",
+        header: t.common.clicks,
+        sortable: true,
+        sortValue: (car) => car.clicks,
+        className: "whitespace-nowrap",
+        render: (car) => formatNumber(car.clicks, lang),
+      },
+      {
+        key: "views",
+        header: t.common.views,
+        sortable: true,
+        sortValue: (car) => car.views,
+        className: "whitespace-nowrap",
+        render: (car) => formatNumber(car.views, lang),
+      },
+      {
+        key: "status",
+        header: t.common.status,
+        sortable: true,
+        sortValue: (car) => car.status,
+        render: (car) => <StatusBadge status={car.status} />,
+      },
+    ],
+    [lang, t]
   );
 
   return (
@@ -220,7 +260,6 @@ export function CarouselsView() {
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
-                setPage(1);
               }}
               placeholder={t.carousels.searchPlaceholder}
               className="pl-10"
@@ -233,7 +272,6 @@ export function CarouselsView() {
               value={tgFilter}
               onChange={(val) => {
                 setTgFilter(val);
-                setPage(1);
               }}
             />
           </div>
@@ -244,7 +282,6 @@ export function CarouselsView() {
               value={areaFilter}
               onChange={(val) => {
                 setAreaFilter(val);
-                setPage(1);
               }}
             />
           </div>
@@ -299,7 +336,6 @@ export function CarouselsView() {
                     value={duration}
                     onValueChange={(val) => {
                       setDuration(val);
-                      setPage(1);
                     }}
                   >
                     <SelectTrigger>
@@ -353,7 +389,6 @@ export function CarouselsView() {
                     value={platformFilter}
                     onValueChange={(val) => {
                       setPlatformFilter(val as "All" | Platform);
-                      setPage(1);
                     }}
                   >
                     <SelectTrigger>
@@ -378,7 +413,6 @@ export function CarouselsView() {
                     value={statusFilter}
                     onValueChange={(val) => {
                       setStatusFilter(val as "All" | CarouselStatus);
-                      setPage(1);
                     }}
                   >
                     <SelectTrigger>
@@ -403,7 +437,6 @@ export function CarouselsView() {
                     value={appFilter}
                     onValueChange={(val) => {
                       setAppFilter(val as "All" | AppTarget);
-                      setPage(1);
                     }}
                   >
                     <SelectTrigger>
@@ -433,139 +466,13 @@ export function CarouselsView() {
 
       {/* Table */}
       <Card className="p-5">
-        <Table>
-          <TableHeader>
-            <TableRow className="crm-thead-row">
-              <SortableHeader
-                label={t.dashboard.campaignName}
-                sortKey="campaignName"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.area}
-                sortKey="area"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.platform}
-                sortKey="platform"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.carousels.coupon}
-                sortKey="coupon"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.createdDate}
-                sortKey="createdDate"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.startDate}
-                sortKey="startDate"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.endDate}
-                sortKey="endDate"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.budget}
-                sortKey="budget"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.clicks}
-                sortKey="clicks"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.views}
-                sortKey="views"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.status}
-                sortKey="status"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedCarousels.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={11} className="p-0">
-                  <EmptyState message={t.common.noData} />
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginatedCarousels.map((car) => (
-                <TableRow
-                  key={car.id}
-                  onClick={() => openCarouselDetails(car.slug)}
-                  className="cursor-pointer"
-                >
-                  <TableCell className="font-semibold">
-                    <Link
-                      href={`/coupon-carousels/${car.slug}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="text-[#17243B] hover:text-[#2563EB]"
-                    >
-                      {car.campaignName}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">{car.area}</TableCell>
-                  <TableCell>
-                    <PlatformBadge platform={car.platform} />
-                  </TableCell>
-                  <TableCell className="text-[13px] font-semibold text-[#2563EB]">
-                    {car.coupon}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-[13px] text-[#52627A]">
-                    {car.createdDate}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-[13px]">
-                    {car.startDate}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-[13px]">
-                    {car.endDate}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap font-medium">
-                    {formatCurrency(car.budget, lang)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {formatNumber(car.clicks, lang)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {formatNumber(car.views, lang)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={car.status} />
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-
-        <Pagination
-          page={safePage}
+        <Table<CouponCarousel>
+          columns={columns}
+          data={filtered}
+          rowKey={(car) => car.id}
           pageSize={PAGE_SIZE}
-          total={sortedCarousels.length}
-          onPageChange={setPage}
+          onRowClick={(car) => openCarouselDetails(car.slug)}
+          emptyContent={<EmptyState message={t.common.noData} />}
         />
       </Card>
     </div>

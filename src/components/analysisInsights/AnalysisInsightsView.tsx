@@ -17,14 +17,13 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { useCRM } from "@/context/CRMContext";
-import { Card } from "@/components/ui/card";
+import { useCRMStore } from "@/hooks/useCRMStore";
+import { Card } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { Alert } from "@/components/ui/alert";
 import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Pagination } from "@/components/ui/Pagination";
-import { SortableHeader } from "@/components/ui/SortableHeader";
+import { Table, type TableColumn } from "@/components/ui/Table";
 import { AppBadge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -33,8 +32,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { useTableSort } from "@/hooks/useTableSort";
+} from "@/components/ui/Select";
 import { AppTarget, CampaignStatus, Platform } from "@/types/crm";
 
 interface CampaignReportRow {
@@ -96,7 +94,7 @@ const PLATFORMS: Platform[] = ["Instagram", "Facebook", "Snapchat", "TikTok"];
 const PAGE_SIZE = 10;
 
 export function AnalysisInsightsView() {
-  const { t } = useCRM();
+  const { t } = useCRMStore();
 
   const [activeTab, setActiveTab] = useState("overview");
   const [platformFilter, setPlatformFilter] = useState<string>("all");
@@ -168,22 +166,80 @@ export function AnalysisInsightsView() {
   }, [platformFilter, effectiveDates.startDate, effectiveDates.endDate]);
 
   const campaignReports = data?.campaignReports || [];
-  const { sortConfig, toggleSort, sortedItems } = useTableSort<
-    CampaignReportRow,
-    ReportSortKey
-  >(campaignReports, {
-    campaignName: { type: "text", getValue: (r) => r.campaignName },
-    application: { type: "text", getValue: (r) => r.application },
-    inAppClicks: { type: "number", getValue: (r) => r.inAppClicks },
-    branchClicks: { type: "number", getValue: (r) => r.branchClicks },
-    status: { type: "status", getValue: (r) => r.status },
-  });
-
-  const totalPages = Math.max(1, Math.ceil(sortedItems.length / PAGE_SIZE));
-  const paginatedReports = sortedItems.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE
-  );
+  const reportColumns = useMemo<TableColumn<CampaignReportRow>[]>(() => {
+    const cols: TableColumn<CampaignReportRow>[] = [
+      {
+        key: "campaignName",
+        header: t.dashboard.campaignName,
+        sortable: true,
+        sortValue: (r) => r.campaignName,
+        render: (row) => (
+          <Link
+            href={`/campaigns/${row.slug}`}
+            className="font-semibold text-[#17243B] hover:text-[#2563EB] hover:underline transition-colors"
+          >
+            {row.campaignName}
+          </Link>
+        ),
+      },
+      {
+        key: "platforms",
+        header: t.common.platform,
+        render: (row) => (
+          <div className="flex flex-wrap gap-1">
+            {row.platforms.map((p) => (
+              <PlatformBadge key={p} platform={p} />
+            ))}
+          </div>
+        ),
+      },
+      {
+        key: "application",
+        header: t.common.application,
+        sortable: true,
+        sortValue: (r) => r.application,
+        render: (row) => <AppBadge app={row.application} />,
+      },
+      {
+        key: "inAppClicks",
+        header: t.analysisInsights.verifiedInAppClicks,
+        sortable: true,
+        sortValue: (r) => r.inAppClicks,
+        className: "font-semibold text-[#17243B]",
+        render: (row) => row.inAppClicks.toLocaleString(),
+      },
+      {
+        key: "branchClicks",
+        header: t.analysisInsights.separateBranchClicks,
+        sortable: true,
+        sortValue: (r) => r.branchClicks,
+        className: "font-semibold text-[#17243B]",
+        render: (row) => row.branchClicks.toLocaleString(),
+      },
+    ];
+    if (data?.reliableImpressionsAvailable) {
+      cols.push(
+        {
+          key: "impressions",
+          header: t.dashboard.kpis.views,
+          render: (row) => row.impressions?.toLocaleString() ?? "—",
+        },
+        {
+          key: "ctr",
+          header: t.dashboard.kpis.ctr,
+          render: (row) => (row.ctr !== null ? `${row.ctr.toFixed(2)}%` : "—"),
+        }
+      );
+    }
+    cols.push({
+      key: "status",
+      header: t.common.status,
+      sortable: true,
+      sortValue: (r) => r.status,
+      render: (row) => <StatusBadge status={row.status} />,
+    });
+    return cols;
+  }, [data?.reliableImpressionsAvailable, t]);
 
   const studentComparison = data?.appComparison.find(
     (a) => a.application === "Studentkalender"
@@ -528,111 +584,12 @@ export function AnalysisInsightsView() {
             <h2 className="crm-section-title mb-3">
               {t.analysisInsights.campaignBreakdown}
             </h2>
-            <div className="crm-table-wrap">
-              <table className="crm-table">
-                <thead>
-                  <tr className="crm-thead-row">
-                    <SortableHeader
-                      label={t.dashboard.campaignName}
-                      sortKey="campaignName"
-                      sortConfig={sortConfig}
-                      onSort={toggleSort}
-                    />
-                    <th className="crm-th">{t.common.platform}</th>
-                    <SortableHeader
-                      label={t.common.application}
-                      sortKey="application"
-                      sortConfig={sortConfig}
-                      onSort={toggleSort}
-                    />
-                    <SortableHeader
-                      label={t.analysisInsights.verifiedInAppClicks}
-                      sortKey="inAppClicks"
-                      sortConfig={sortConfig}
-                      onSort={toggleSort}
-                    />
-                    <SortableHeader
-                      label={t.analysisInsights.separateBranchClicks}
-                      sortKey="branchClicks"
-                      sortConfig={sortConfig}
-                      onSort={toggleSort}
-                    />
-                    {data?.reliableImpressionsAvailable && (
-                      <>
-                        <th className="crm-th">{t.dashboard.kpis.views}</th>
-                        <th className="crm-th">{t.dashboard.kpis.ctr}</th>
-                      </>
-                    )}
-                    <SortableHeader
-                      label={t.common.status}
-                      sortKey="status"
-                      sortConfig={sortConfig}
-                      onSort={toggleSort}
-                    />
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedReports.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={data?.reliableImpressionsAvailable ? 8 : 6}
-                        className="crm-td text-center"
-                      >
-                        <EmptyState message={t.common.noData} />
-                      </td>
-                    </tr>
-                  ) : (
-                    paginatedReports.map((row) => (
-                      <tr key={row.campaignId}>
-                        <td className="crm-td font-semibold">
-                          <Link
-                            href={`/campaigns/${row.slug}`}
-                            className="text-[#17243B] hover:text-[#2563EB] hover:underline transition-colors"
-                          >
-                            {row.campaignName}
-                          </Link>
-                        </td>
-                        <td className="crm-td">
-                          <div className="flex flex-wrap gap-1">
-                            {row.platforms.map((p) => (
-                              <PlatformBadge key={p} platform={p} />
-                            ))}
-                          </div>
-                        </td>
-                        <td className="crm-td">
-                          <AppBadge app={row.application} />
-                        </td>
-                        <td className="crm-td font-semibold text-[#17243B]">
-                          {row.inAppClicks.toLocaleString()}
-                        </td>
-                        <td className="crm-td font-semibold text-[#17243B]">
-                          {row.branchClicks.toLocaleString()}
-                        </td>
-                        {data?.reliableImpressionsAvailable && (
-                          <>
-                            <td className="crm-td">
-                              {row.impressions?.toLocaleString() ?? "—"}
-                            </td>
-                            <td className="crm-td">
-                              {row.ctr !== null ? `${row.ctr.toFixed(2)}%` : "—"}
-                            </td>
-                          </>
-                        )}
-                        <td className="crm-td">
-                          <StatusBadge status={row.status} />
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <Pagination
-              page={Math.min(page, totalPages)}
+            <Table<CampaignReportRow>
+              columns={reportColumns}
+              data={campaignReports}
+              rowKey={(row) => row.campaignId}
               pageSize={PAGE_SIZE}
-              total={sortedItems.length}
-              onPageChange={setPage}
+              emptyContent={<EmptyState message={t.common.noData} />}
             />
           </Card>
         </TabsContent>

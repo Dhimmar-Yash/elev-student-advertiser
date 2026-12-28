@@ -5,7 +5,120 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const Select = SelectPrimitive.Root;
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+export interface SelectProps
+  extends React.SelectHTMLAttributes<HTMLSelectElement> {
+  label?: string;
+  error?: string;
+  options: SelectOption[];
+  placeholder?: string;
+  containerClassName?: string;
+}
+
+type RadixSelectProps = React.ComponentPropsWithoutRef<
+  typeof SelectPrimitive.Root
+> & {
+  options?: undefined;
+  label?: never;
+  error?: never;
+  placeholder?: never;
+  containerClassName?: never;
+};
+
+type CombinedSelectProps = SelectProps | RadixSelectProps;
+
+function NativeSelect({
+  label,
+  error,
+  options,
+  placeholder,
+  id,
+  className = "",
+  containerClassName = "",
+  forwardedRef,
+  ...props
+}: SelectProps & { forwardedRef?: React.Ref<HTMLSelectElement> }) {
+  const generatedId = React.useId();
+  const selectId = id ?? generatedId;
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-[6px]",
+        label ? "mb-[14px]" : "",
+        containerClassName
+      )}
+    >
+      {label && (
+        <label
+          htmlFor={selectId}
+          className="text-[12px] font-[650] text-ink-label"
+        >
+          {label}
+        </label>
+      )}
+      <select
+        ref={forwardedRef}
+        id={selectId}
+        aria-invalid={Boolean(error)}
+        className={cn(
+          "w-full min-w-0 rounded-[8px] border bg-surface p-[10px] text-[15px] [line-height:normal] text-ink",
+          "focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand",
+          "disabled:opacity-60 disabled:bg-[#f5f7fb] disabled:cursor-not-allowed",
+          error ? "border-danger-text" : "border-border-input",
+          className
+        )}
+        {...props}
+      >
+        {placeholder && (
+          <option value="" disabled>
+            {placeholder}
+          </option>
+        )}
+        {options.map((option) => (
+          <option
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+          >
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {error && <span className="text-[12px] text-danger-text">{error}</span>}
+    </div>
+  );
+}
+
+const SelectImpl = React.forwardRef<HTMLSelectElement, CombinedSelectProps>(
+  function Select(props, ref) {
+    if ("options" in props && Array.isArray(props.options)) {
+      return <NativeSelect {...(props as SelectProps)} forwardedRef={ref} />;
+    }
+    return (
+      <SelectPrimitive.Root
+        {...(props as React.ComponentPropsWithoutRef<
+          typeof SelectPrimitive.Root
+        >)}
+      />
+    );
+  }
+);
+
+type SelectComponent = {
+  (props: SelectProps & React.RefAttributes<HTMLSelectElement>): React.ReactElement | null;
+  (props: RadixSelectProps): React.ReactElement | null;
+  displayName?: string;
+};
+
+const Select = SelectImpl as unknown as SelectComponent;
+Select.displayName = "Select";
+
 const SelectGroup = SelectPrimitive.Group;
 const SelectValue = SelectPrimitive.Value;
 
@@ -148,3 +261,5 @@ export {
   SelectScrollUpButton,
   SelectScrollDownButton,
 };
+
+export default Select;

@@ -3,8 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, MapPin, Search, X } from "lucide-react";
 import { AREAS, getAreaById } from "@/lib/areas";
-import { useCRM } from "@/context/CRMContext";
-import { Input } from "@/components/ui/input";
+import { useCRMStore } from "@/hooks/useCRMStore";
+import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/utils";
 
 interface BaseAreaSearchSelectProps {
@@ -41,7 +41,7 @@ export default function AreaSearchSelect(props: AreaSearchSelectProps) {
     buttonClassName = "",
   } = props;
 
-  const { t } = useCRM();
+  const { t } = useCRMStore();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);

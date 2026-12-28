@@ -15,11 +15,11 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import { AppBadge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
 import { StatCard } from "@/components/ui/StatCard";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { calcCPC, calcCTR, formatCurrency, formatNumber } from "@/lib/utils";
 import { AdFormModal } from "./AdFormModal";
 
@@ -36,7 +36,7 @@ export function AdDetailsView({
     lang,
     deleteAd,
     showToast,
-  } = useCRM();
+  } = useCRMStore();
 
   const [editOpen, setEditOpen] = useState(false);
 

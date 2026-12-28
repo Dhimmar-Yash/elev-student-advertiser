@@ -4,8 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import AreaSearchSelect from "@/components/ui/AreaSearchSelect";
 import TargetGroupSearchSelect from "@/components/ui/TargetGroupSearchSelect";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Alert } from "@/components/ui/alert";
@@ -15,8 +15,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { useCRM } from "@/context/CRMContext";
+} from "@/components/ui/Select";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import {
   AppTarget,
   Campaign,
@@ -45,7 +45,7 @@ export function AddEditCampaignModal({
   onClose,
   editingCampaign,
 }: AddEditCampaignModalProps) {
-  const { state, t, lang, addCampaign, updateCampaign, showToast } = useCRM();
+  const { state, t, lang, addCampaign, updateCampaign, showToast } = useCRMStore();
 
   const [name, setName] = useState("");
   const [application, setApplication] = useState<AppTarget>("Studentkalender");
@@ -413,7 +413,7 @@ export function ScheduleCampaignModal({
   open,
   onClose,
 }: ScheduleCampaignModalProps) {
-  const { state, t, lang, addCampaign, showToast } = useCRM();
+  const { state, t, lang, addCampaign, showToast } = useCRMStore();
 
   const [campaignName, setCampaignName] = useState("");
   const [areaId, setAreaId] = useState<number>(DEFAULT_AREA_ID);

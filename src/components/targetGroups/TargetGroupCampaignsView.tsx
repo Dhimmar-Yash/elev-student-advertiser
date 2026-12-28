@@ -1,57 +1,18 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import { AppBadge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Table, type TableColumn } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Pagination } from "@/components/ui/Pagination";
-import { SortableHeader } from "@/components/ui/SortableHeader";
-import { SortColumnDef, useTableSort } from "@/hooks/useTableSort";
-import { Campaign } from "@/types/crm";
+import type { Campaign } from "@/types/crm";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
-
-type TargetGroupCampaignSortKey =
-  | "name"
-  | "area"
-  | "platform"
-  | "offer"
-  | "createdDate"
-  | "startDate"
-  | "endDate"
-  | "budget"
-  | "clicks"
-  | "views"
-  | "status";
-
-const TG_CAMPAIGN_SORT_COLUMNS: Record<
-  TargetGroupCampaignSortKey,
-  SortColumnDef<Campaign>
-> = {
-  name: { type: "text", getValue: (c) => c.name },
-  area: { type: "text", getValue: (c) => c.area },
-  platform: { type: "text", getValue: (c) => c.platforms.join(", ") },
-  offer: { type: "text", getValue: (c) => c.offer },
-  createdDate: { type: "date", getValue: (c) => c.createdDate },
-  startDate: { type: "date", getValue: (c) => c.startDate },
-  endDate: { type: "date", getValue: (c) => c.endDate },
-  budget: { type: "number", getValue: (c) => c.budget },
-  clicks: { type: "number", getValue: (c) => c.clicks },
-  views: { type: "number", getValue: (c) => c.views },
-  status: { type: "status", getValue: (c) => c.status },
-};
 
 export function TargetGroupCampaignsView({
   targetGroupId,
@@ -60,8 +21,7 @@ export function TargetGroupCampaignsView({
   targetGroupId: string;
   onBack: () => void;
 }) {
-  const { state, t, lang, openCampaignDetails } = useCRM();
-  const [page, setPage] = useState(1);
+  const { state, t, lang, openCampaignDetails } = useCRMStore();
 
   const group = state.targetGroups.find((tg) => tg.id === targetGroupId);
   const campaigns = useMemo(
@@ -69,22 +29,109 @@ export function TargetGroupCampaignsView({
     [state.campaigns, targetGroupId]
   );
 
-  const {
-    sortedItems: sortedCampaigns,
-    sortConfig,
-    toggleSort,
-  } = useTableSort(campaigns, TG_CAMPAIGN_SORT_COLUMNS);
-
-  const handleSort = (key: TargetGroupCampaignSortKey) => {
-    toggleSort(key);
-    setPage(1);
-  };
-
-  const totalPages = Math.max(1, Math.ceil(sortedCampaigns.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginatedCampaigns = sortedCampaigns.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
+  const columns = useMemo<TableColumn<Campaign>[]>(
+    () => [
+      {
+        key: "name",
+        header: t.dashboard.campaignName,
+        sortable: true,
+        sortValue: (c) => c.name,
+        render: (c) => (
+          <Link
+            href={`/campaigns/${c.slug}`}
+            onClick={(e) => e.stopPropagation()}
+            className="font-semibold text-[#17243B] hover:text-[#2563EB]"
+          >
+            {c.name}
+          </Link>
+        ),
+      },
+      {
+        key: "area",
+        header: t.common.area,
+        sortable: true,
+        sortValue: (c) => c.area,
+        className: "whitespace-nowrap",
+        render: (c) => c.area,
+      },
+      {
+        key: "platform",
+        header: t.common.platform,
+        sortable: true,
+        sortValue: (c) => c.platforms.join(", "),
+        render: (c) => (
+          <div className="flex flex-wrap gap-1">
+            {c.platforms.map((p) => (
+              <PlatformBadge key={p} platform={p} />
+            ))}
+          </div>
+        ),
+      },
+      {
+        key: "offer",
+        header: t.carousels.coupon,
+        sortable: true,
+        sortValue: (c) => c.offer,
+        className: "text-[13px] text-[#2563EB] font-semibold",
+        render: (c) => c.offer || "—",
+      },
+      {
+        key: "createdDate",
+        header: t.common.createdDate,
+        sortable: true,
+        sortValue: (c) => c.createdDate,
+        className: "whitespace-nowrap text-[13px] text-[#52627A]",
+        render: (c) => c.createdDate,
+      },
+      {
+        key: "startDate",
+        header: t.common.startDate,
+        sortable: true,
+        sortValue: (c) => c.startDate,
+        className: "whitespace-nowrap text-[13px]",
+        render: (c) => c.startDate,
+      },
+      {
+        key: "endDate",
+        header: t.common.endDate,
+        sortable: true,
+        sortValue: (c) => c.endDate,
+        className: "whitespace-nowrap text-[13px]",
+        render: (c) => c.endDate,
+      },
+      {
+        key: "budget",
+        header: t.common.budget,
+        sortable: true,
+        sortValue: (c) => c.budget,
+        className: "whitespace-nowrap font-medium",
+        render: (c) => formatCurrency(c.budget, lang),
+      },
+      {
+        key: "clicks",
+        header: t.common.clicks,
+        sortable: true,
+        sortValue: (c) => c.clicks,
+        className: "whitespace-nowrap",
+        render: (c) => formatNumber(c.clicks, lang),
+      },
+      {
+        key: "views",
+        header: t.common.views,
+        sortable: true,
+        sortValue: (c) => c.views,
+        className: "whitespace-nowrap",
+        render: (c) => formatNumber(c.views, lang),
+      },
+      {
+        key: "status",
+        header: t.common.status,
+        sortable: true,
+        sortValue: (c) => c.status,
+        render: (c) => <StatusBadge status={c.status} />,
+      },
+    ],
+    [lang, t]
   );
 
   return (
@@ -119,143 +166,15 @@ export function TargetGroupCampaignsView({
       </div>
 
       <Card className="p-5">
-        <Table>
-          <TableHeader>
-            <TableRow className="crm-thead-row">
-              <SortableHeader
-                label={t.dashboard.campaignName}
-                sortKey="name"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.area}
-                sortKey="area"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.platform}
-                sortKey="platform"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.carousels.coupon}
-                sortKey="offer"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.createdDate}
-                sortKey="createdDate"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.startDate}
-                sortKey="startDate"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.endDate}
-                sortKey="endDate"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.budget}
-                sortKey="budget"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.clicks}
-                sortKey="clicks"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.views}
-                sortKey="views"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.status}
-                sortKey="status"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedCampaigns.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={11} className="p-0">
-                  <EmptyState message={t.targetGroups.campaignsByGroup.noCampaigns} />
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginatedCampaigns.map((c) => (
-                <TableRow
-                  key={c.id}
-                  onClick={() => openCampaignDetails(c.slug)}
-                  className="cursor-pointer"
-                >
-                  <TableCell className="font-semibold">
-                    <Link
-                      href={`/campaigns/${c.slug}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="text-[#17243B] hover:text-[#2563EB]"
-                    >
-                      {c.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">{c.area}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {c.platforms.map((p) => (
-                        <PlatformBadge key={p} platform={p} />
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-[13px] text-[#2563EB] font-semibold">
-                    {c.offer || "—"}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-[13px] text-[#52627A]">
-                    {c.createdDate}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-[13px]">
-                    {c.startDate}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-[13px]">
-                    {c.endDate}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap font-medium">
-                    {formatCurrency(c.budget, lang)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {formatNumber(c.clicks, lang)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {formatNumber(c.views, lang)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={c.status} />
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-
-        <Pagination
-          page={safePage}
+        <Table<Campaign>
+          columns={columns}
+          data={campaigns}
+          rowKey={(c) => c.id}
           pageSize={PAGE_SIZE}
-          total={sortedCampaigns.length}
-          onPageChange={setPage}
+          onRowClick={(c) => openCampaignDetails(c.slug)}
+          emptyContent={
+            <EmptyState message={t.targetGroups.campaignsByGroup.noCampaigns} />
+          }
         />
       </Card>
     </div>

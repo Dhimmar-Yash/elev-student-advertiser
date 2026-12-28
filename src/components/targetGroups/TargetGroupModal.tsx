@@ -4,8 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Upload, Users } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import AreaSearchSelect from "@/components/ui/AreaSearchSelect";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert } from "@/components/ui/alert";
@@ -15,8 +15,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { useCRM } from "@/context/CRMContext";
+} from "@/components/ui/Select";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import { AppTarget, TargetGroup, TargetGroupType } from "@/types/crm";
 import { formatNumber, uid } from "@/lib/utils";
 import { DEFAULT_AREA_ID, getAreaName } from "@/lib/areas";
@@ -38,7 +38,7 @@ export function TargetGroupModal({
   editingGroup,
 }: TargetGroupModalProps) {
   const { state, t, lang, addTargetGroup, updateTargetGroup, showToast } =
-    useCRM();
+    useCRMStore();
 
   const [name, setName] = useState("");
   const [application, setApplication] = useState<AppTarget>("Studentkalender");

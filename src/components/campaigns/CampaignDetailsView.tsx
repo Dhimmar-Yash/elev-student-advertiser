@@ -16,31 +16,18 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import { AppBadge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
 import { StatCard } from "@/components/ui/StatCard";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SortPillButton } from "@/components/ui/SortableHeader";
-import { SortColumnDef, useTableSort } from "@/hooks/useTableSort";
-import { Advertisement, Platform } from "@/types/crm";
+import { Platform } from "@/types/crm";
 import { formatCurrency, formatNumber, calcCTR } from "@/lib/utils";
 import { AddEditCampaignModal } from "./CampaignModals";
 import { AdFormModal } from "@/components/liveAds/AdFormModal";
-
-const AD_SORT_COLUMNS: Record<
-  "title" | "status" | "views" | "clicks" | "consumption",
-  SortColumnDef<Advertisement>
-> = {
-  title: { type: "text", getValue: (a) => a.title },
-  status: { type: "status", getValue: (a) => a.status },
-  views: { type: "number", getValue: (a) => a.views },
-  clicks: { type: "number", getValue: (a) => a.clicks },
-  consumption: { type: "number", getValue: (a) => a.consumption },
-};
 
 export function CampaignDetailsView({
   campaignSlug,
@@ -56,7 +43,7 @@ export function CampaignDetailsView({
     updateCampaign,
     openAdDetails,
     showToast,
-  } = useCRM();
+  } = useCRMStore();
 
   const campaign = state.campaigns.find((c) => c.slug === campaignSlug);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -84,11 +71,7 @@ export function CampaignDetailsView({
     [state.ads, campaign]
   );
 
-  const {
-    sortedItems: sortedAssociatedAds,
-    sortConfig: adSortConfig,
-    toggleSort: toggleAdSort,
-  } = useTableSort(associatedAds, AD_SORT_COLUMNS);
+  const sortedAssociatedAds = associatedAds;
 
   if (!campaign) {
     return (
@@ -413,40 +396,6 @@ export function CampaignDetailsView({
           <h2 className="crm-section-title">
             {t.campaigns.details.associatedAds} ({associatedAds.length})
           </h2>
-          {associatedAds.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <SortPillButton
-                label={t.liveAds.form.title}
-                sortKey="title"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-              <SortPillButton
-                label={t.common.status}
-                sortKey="status"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-              <SortPillButton
-                label={t.common.views}
-                sortKey="views"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-              <SortPillButton
-                label={t.common.clicks}
-                sortKey="clicks"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-              <SortPillButton
-                label={t.common.consumption}
-                sortKey="consumption"
-                sortConfig={adSortConfig}
-                onSort={toggleAdSort}
-              />
-            </div>
-          )}
         </div>
 
         {sortedAssociatedAds.length === 0 ? (

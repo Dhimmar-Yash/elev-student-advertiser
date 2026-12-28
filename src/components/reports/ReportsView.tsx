@@ -20,30 +20,21 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { useCRM } from "@/context/CRMContext";
+import { useCRMStore } from "@/hooks/useCRMStore";
 import { StatCard } from "@/components/ui/StatCard";
 import { PlatformBadge, StatusBadge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+} from "@/components/ui/Select";
+import { Table, type TableColumn } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Pagination } from "@/components/ui/Pagination";
-import { SortableHeader } from "@/components/ui/SortableHeader";
-import { SortColumnDef, useTableSort } from "@/hooks/useTableSort";
 import { Campaign, CampaignStatus, Platform } from "@/types/crm";
 import {
   calcCostPerConversation,
@@ -59,40 +50,8 @@ import {
 const PLATFORMS: Platform[] = ["Instagram", "Snapchat", "TikTok", "Facebook"];
 const PAGE_SIZE = 10;
 
-type ReportSortKey =
-  | "name"
-  | "platform"
-  | "status"
-  | "views"
-  | "clicks"
-  | "ctr"
-  | "conversations"
-  | "cpc"
-  | "costPerConv";
-
-const REPORT_SORT_COLUMNS: Record<ReportSortKey, SortColumnDef<Campaign>> = {
-  name: { type: "text", getValue: (c) => c.name },
-  platform: { type: "text", getValue: (c) => c.platforms.join(", ") },
-  status: { type: "status", getValue: (c) => c.status },
-  views: { type: "number", getValue: (c) => c.views },
-  clicks: { type: "number", getValue: (c) => c.clicks },
-  ctr: { type: "number", getValue: (c) => calcCTR(c.clicks, c.views) },
-  conversations: { type: "number", getValue: (c) => c.conversations },
-  cpc: {
-    type: "number",
-    getValue: (c) => (c.clicks > 0 ? calcCPC(c.consumption, c.clicks) : null),
-  },
-  costPerConv: {
-    type: "number",
-    getValue: (c) =>
-      c.conversations > 0
-        ? calcCostPerConversation(c.consumption, c.conversations)
-        : null,
-  },
-};
-
 export function ReportsView() {
-  const { state, t, lang, openCampaignDetails } = useCRM();
+  const { state, t, lang, openCampaignDetails } = useCRMStore();
 
   const [search, setSearch] = useState("");
   const [duration, setDuration] = useState("lifetime");
@@ -123,22 +82,102 @@ export function ReportsView() {
     });
   }, [state.campaigns, search, duration, statusFilter, platformFilter]);
 
-  const {
-    sortedItems: sortedReports,
-    sortConfig,
-    toggleSort,
-  } = useTableSort(filtered, REPORT_SORT_COLUMNS);
-
-  const handleSort = (key: ReportSortKey) => {
-    toggleSort(key);
-    setPage(1);
-  };
-
-  const totalPages = Math.max(1, Math.ceil(sortedReports.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginatedReports = sortedReports.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
+  const columns = useMemo<TableColumn<Campaign>[]>(
+    () => [
+      {
+        key: "name",
+        header: t.dashboard.campaignName,
+        sortable: true,
+        sortValue: (c) => c.name,
+        render: (c) => (
+          <Link
+            href={`/campaigns/${c.slug}`}
+            onClick={(e) => e.stopPropagation()}
+            className="font-semibold text-[#17243B] hover:text-[#2563EB]"
+          >
+            {c.name}
+          </Link>
+        ),
+      },
+      {
+        key: "platform",
+        header: t.common.platform,
+        sortable: true,
+        sortValue: (c) => c.platforms.join(", "),
+        render: (c) => (
+          <div className="flex flex-wrap gap-1">
+            {c.platforms.map((p) => (
+              <PlatformBadge key={p} platform={p} />
+            ))}
+          </div>
+        ),
+      },
+      {
+        key: "views",
+        header: t.common.views,
+        sortable: true,
+        sortValue: (c) => c.views,
+        className: "whitespace-nowrap",
+        render: (c) => formatNumber(c.views, lang),
+      },
+      {
+        key: "clicks",
+        header: t.common.clicks,
+        sortable: true,
+        sortValue: (c) => c.clicks,
+        className: "whitespace-nowrap",
+        render: (c) => formatNumber(c.clicks, lang),
+      },
+      {
+        key: "ctr",
+        header: t.common.ctr,
+        sortable: true,
+        sortValue: (c) => calcCTR(c.clicks, c.views),
+        className: "whitespace-nowrap",
+        render: (c) => formatPercent(calcCTR(c.clicks, c.views)),
+      },
+      {
+        key: "conversations",
+        header: t.common.conversations,
+        sortable: true,
+        sortValue: (c) => c.conversations,
+        className: "whitespace-nowrap",
+        render: (c) => formatNumber(c.conversations, lang),
+      },
+      {
+        key: "cpc",
+        header: t.common.cpc,
+        sortable: true,
+        sortValue: (c) => (c.clicks > 0 ? calcCPC(c.consumption, c.clicks) : null),
+        className: "whitespace-nowrap font-medium",
+        render: (c) =>
+          c.clicks > 0
+            ? `${calcCPC(c.consumption, c.clicks).toFixed(2)} ${t.common.nok}`
+            : "—",
+      },
+      {
+        key: "costPerConv",
+        header: t.reports.costPerConversation,
+        sortable: true,
+        sortValue: (c) =>
+          c.conversations > 0
+            ? calcCostPerConversation(c.consumption, c.conversations)
+            : null,
+        className: "whitespace-nowrap font-medium",
+        render: (c) =>
+          c.conversations > 0
+            ? `${calcCostPerConversation(c.consumption, c.conversations).toFixed(2)} ${t.common.nok}`
+            : "—",
+      },
+      {
+        key: "status",
+        header: t.common.status,
+        sortable: true,
+        sortValue: (c) => c.status,
+        render: (c) => <StatusBadge status={c.status} />,
+      },
+    ],
+    [lang, t]
   );
 
   const totals = useMemo(() => {
@@ -171,7 +210,7 @@ export function ReportsView() {
       t.reports.costPerConversation,
       t.common.status,
     ];
-    const rows = sortedReports.map((c) => [
+    const rows = filtered.map((c) => [
       c.name,
       c.platforms.join(", "),
       c.views,
@@ -373,140 +412,13 @@ export function ReportsView() {
 
       {/* Campaign-wise Report Table */}
       <Card className="p-5">
-        <Table>
-          <TableHeader>
-            <TableRow className="crm-thead-row">
-              <SortableHeader
-                label={t.dashboard.campaignName}
-                sortKey="name"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.platform}
-                sortKey="platform"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.views}
-                sortKey="views"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.clicks}
-                sortKey="clicks"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.ctr}
-                sortKey="ctr"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.conversations}
-                sortKey="conversations"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.cpc}
-                sortKey="cpc"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.reports.costPerConversation}
-                sortKey="costPerConv"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-              <SortableHeader
-                label={t.common.status}
-                sortKey="status"
-                sortConfig={sortConfig}
-                onSort={handleSort}
-              />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedReports.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={9} className="p-0">
-                  <EmptyState message={t.common.noData} />
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginatedReports.map((c) => {
-                const ctr = calcCTR(c.clicks, c.views);
-                const cpc = calcCPC(c.consumption, c.clicks);
-                const costPerConv = calcCostPerConversation(
-                  c.consumption,
-                  c.conversations
-                );
-
-                return (
-                  <TableRow
-                    key={c.id}
-                    onClick={() => openCampaignDetails(c.slug)}
-                    className="cursor-pointer"
-                  >
-                    <TableCell>
-                      <Link
-                        href={`/campaigns/${c.slug}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="font-semibold text-[#17243B] hover:text-[#2563EB]"
-                      >
-                        {c.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {c.platforms.map((p) => (
-                          <PlatformBadge key={p} platform={p} />
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatNumber(c.views, lang)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatNumber(c.clicks, lang)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatPercent(ctr)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatNumber(c.conversations, lang)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap font-medium">
-                      {c.clicks > 0
-                        ? `${cpc.toFixed(2)} ${t.common.nok}`
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap font-medium">
-                      {c.conversations > 0
-                        ? `${costPerConv.toFixed(2)} ${t.common.nok}`
-                        : "—"}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={c.status} />
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-
-        <Pagination
-          page={safePage}
+        <Table<Campaign>
+          columns={columns}
+          data={filtered}
+          rowKey={(c) => c.id}
           pageSize={PAGE_SIZE}
-          total={sortedReports.length}
-          onPageChange={setPage}
+          onRowClick={(c) => openCampaignDetails(c.slug)}
+          emptyContent={<EmptyState message={t.common.noData} />}
         />
       </Card>
     </div>

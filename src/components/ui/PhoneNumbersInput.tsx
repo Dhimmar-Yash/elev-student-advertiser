@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import { AlertCircle, Plus, X } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useCRMStore } from "@/hooks/useCRMStore";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/Badge";
 import { Alert } from "@/components/ui/alert";
@@ -33,7 +33,7 @@ export default function PhoneNumbersInput({
   externalError = null,
   onValidationStateChange,
 }: PhoneNumbersInputProps) {
-  const { t } = useCRM();
+  const { t } = useCRMStore();
   const [inputValue, setInputValue] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 

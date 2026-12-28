@@ -1,14 +1,62 @@
 "use client";
 
-import React from "react";
-import { useCRM } from "@/context/CRMContext";
-import { AdminShell } from "@/components/layout/AdminShell";
+import React, { useEffect } from "react";
+import { useCRMStore } from "@/hooks/useCRMStore";
+import { AppShell } from "@/components/layout/AppShell";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { ToastContainer } from "@/components/ui/Toast";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export function AppGate({ children }: { children: React.ReactNode }) {
-  const { auth, hydrated } = useCRM();
+  const { auth, state, hydrated } = useCRMStore();
+
+  // Keep server session cookie & API store synced after hydration/changes
+  useEffect(() => {
+    if (!hydrated || !auth.isAuthenticated) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/auth/session", { cache: "no-store" });
+        const data = await res.json();
+        if (cancelled) return;
+        if (!data?.session) {
+          await fetch("/api/auth/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: auth.adminEmail,
+              password: auth.password,
+            }),
+          });
+        }
+        await fetch("/api/crm-sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            campaigns: state.campaigns,
+            ads: state.ads,
+            targetGroups: state.targetGroups,
+            trackingLinks: state.trackingLinks,
+            adminPassword: auth.password,
+          }),
+        });
+      } catch {
+        // ignore background sync failure
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    hydrated,
+    auth.isAuthenticated,
+    auth.adminEmail,
+    auth.password,
+    state.campaigns,
+    state.ads,
+    state.targetGroups,
+    state.trackingLinks,
+  ]);
 
   if (!hydrated) {
     return (
@@ -36,7 +84,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       {!auth.isAuthenticated ? (
         <AuthScreen />
       ) : (
-        <AdminShell>{children}</AdminShell>
+        <AppShell>{children}</AppShell>
       )}
       <ToastContainer />
     </>

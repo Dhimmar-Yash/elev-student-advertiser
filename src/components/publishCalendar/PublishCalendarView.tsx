@@ -10,9 +10,9 @@ import {
   ChevronRight,
   ExternalLink,
 } from "lucide-react";
-import { useCRM } from "@/context/CRMContext";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { useCRMStore } from "@/hooks/useCRMStore";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/alert";
 import { Modal } from "@/components/ui/Modal";
 import { AppBadge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
@@ -23,7 +23,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/Select";
 import { AppTarget, CampaignStatus, Platform } from "@/types/crm";
 
 interface CalendarEvent {
@@ -81,7 +81,7 @@ function addDays(date: Date, days: number): Date {
 }
 
 export function PublishCalendarView() {
-  const { t, lang } = useCRM();
+  const { t, lang } = useCRMStore();
 
   const [viewMode, setViewMode] = useState<CalendarViewMode>("day");
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
