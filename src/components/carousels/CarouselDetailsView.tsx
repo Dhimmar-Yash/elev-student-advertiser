@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Calendar,
+  ExternalLink,
   Eye,
   MapPin,
   MousePointerClick,
@@ -20,6 +21,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { INITIAL_SEED_DATA } from "@/lib/seedData";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 
 export function CarouselDetailsView({
@@ -39,6 +41,14 @@ export function CarouselDetailsView({
   } = useCRMStore();
 
   const carousel = state.carousels.find((c) => c.slug === carouselSlug);
+
+  const carouselCoupons = useMemo(() => {
+    if (!carousel?.couponIds?.length) return [];
+    const pool = state.coupons || INITIAL_SEED_DATA.coupons || [];
+    return carousel.couponIds
+      .map((id) => pool.find((c) => c.id === id))
+      .filter((c): c is NonNullable<typeof c> => Boolean(c));
+  }, [carousel, state.coupons]);
 
   const carouselAds = useMemo(
     () =>
@@ -119,6 +129,17 @@ export function CarouselDetailsView({
                 <Tag className="w-4 h-4 text-[#2563EB]" />
                 <strong className="text-[#17243B]">{carousel.coupon}</strong>
               </span>
+              {carousel.couponUrl && (
+                <a
+                  href={carousel.couponUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[#2563EB] hover:underline"
+                >
+                  <span>studentkalenderapp.no</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -164,16 +185,45 @@ export function CarouselDetailsView({
         />
       </div>
 
-      {/* Carousel Ads List */}
+      {/* Carousel Coupons & Ads List */}
       <Card className="p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <h2 className="crm-section-title">
-            {t.carousels.details.carouselAds} ({carouselAds.length})
+            {t.carousels.details.carouselAds} (
+            {carouselCoupons.length > 0
+              ? carouselCoupons.length
+              : sortedCarouselAds.length}
+            )
           </h2>
         </div>
 
-        {sortedCarouselAds.length === 0 ? (
+        {carouselCoupons.length === 0 && sortedCarouselAds.length === 0 ? (
           <EmptyState message={t.common.noData} />
+        ) : carouselCoupons.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {carouselCoupons.map((coupon, idx) => (
+              <div key={coupon.id} className="flex flex-col">
+                <div className="aspect-[3/4] rounded-2xl overflow-hidden bg-[#F8FAFC] border border-[#E2E8F1] relative">
+                  <img
+                    src={coupon.imageUrl}
+                    alt={coupon.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#101E36]/90 text-white text-[11px] font-bold">
+                    #{idx + 1}
+                  </span>
+                </div>
+                <div className="mt-2 rounded-2xl bg-[#F4F6F9] p-3.5 flex-1">
+                  <div className="text-[15px] font-bold text-[#17243B] truncate">
+                    {coupon.vendor}
+                  </div>
+                  <div className="text-[13px] font-medium text-[#52627A] line-clamp-2 mt-0.5">
+                    {coupon.title}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {sortedCarouselAds.map((ad, idx) => {

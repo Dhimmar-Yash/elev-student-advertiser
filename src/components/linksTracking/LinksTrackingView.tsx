@@ -613,17 +613,19 @@ export function LinksTrackingView() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F1]">
+          <div className="grid grid-cols-2 gap-3 pt-2">
             <Button
               type="button"
               variant="outline"
               onClick={() => setCreateOpen(false)}
+              className="h-11 rounded-xl text-[14px]"
             >
               {t.common.cancel}
             </Button>
             <Button
               type="submit"
               disabled={submitting || !selectedCampaignId || !selectedAdId}
+              className="h-11 rounded-xl text-[14px]"
             >
               {t.common.save}
             </Button>
