@@ -78,6 +78,13 @@ export function Sidebar({ open, onClose, onSelectPending }: SidebarProps) {
       implemented: true,
     },
     {
+      id: "targetGroups",
+      label: t.nav.targetGroups,
+      href: ROUTES.TARGET_GROUPS,
+      icon: Users,
+      implemented: true,
+    },
+    {
       id: "campaigns",
       label: t.nav.campaigns,
       href: ROUTES.CAMPAIGNS,
@@ -99,20 +106,6 @@ export function Sidebar({ open, onClose, onSelectPending }: SidebarProps) {
       implemented: true,
     },
     {
-      id: "reports",
-      label: t.nav.reports,
-      href: ROUTES.REPORTS,
-      icon: BarChart3,
-      implemented: true,
-    },
-    {
-      id: "targetGroups",
-      label: t.nav.targetGroups,
-      href: ROUTES.TARGET_GROUPS,
-      icon: Users,
-      implemented: true,
-    },
-    {
       id: "publishCalendar",
       label: t.nav.publishCalendar,
       href: ROUTES.CALENDAR,
@@ -120,17 +113,24 @@ export function Sidebar({ open, onClose, onSelectPending }: SidebarProps) {
       implemented: true,
     },
     {
-      id: "analysisInsights",
-      label: t.nav.analysisInsights,
-      href: ROUTES.ANALYTICS,
-      icon: TrendingUp,
-      implemented: true,
-    },
-    {
       id: "linksTracking",
       label: t.nav.linksTracking,
       href: ROUTES.TRACKING,
       icon: Link2,
+      implemented: true,
+    },
+    {
+      id: "reports",
+      label: t.nav.reports,
+      href: ROUTES.REPORTS,
+      icon: BarChart3,
+      implemented: true,
+    },
+    {
+      id: "analysisInsights",
+      label: t.nav.analysisInsights,
+      href: ROUTES.ANALYTICS,
+      icon: TrendingUp,
       implemented: true,
     },
   ];
@@ -182,8 +182,7 @@ export function Sidebar({ open, onClose, onSelectPending }: SidebarProps) {
           <nav className="space-y-1">
             {sidebarItems.map((item) => {
               const isActive =
-                pathname === item.href ||
-                pathname?.startsWith(`${item.href}/`);
+                pathname === item.href || pathname?.startsWith(`${item.href}/`);
 
               const itemClasses = [
                 "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left no-underline",
