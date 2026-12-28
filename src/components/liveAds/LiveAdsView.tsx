@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useCRMStore } from "@/hooks/useCRMStore";
 import { StatCard } from "@/components/ui/StatCard";
-import { Badge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -155,7 +155,7 @@ export function LiveAdsView() {
               <div className="min-w-0">
                 <Link
                   href={`/live-ads/${ad.slug}`}
-                  className="font-semibold text-[#17243B] hover:text-[#2563EB] text-left block truncate"
+                  className="font-normal text-[#17243B] hover:text-[#2563EB] text-left block truncate"
                 >
                   {ad.title}
                 </Link>
@@ -182,11 +182,9 @@ export function LiveAdsView() {
         sortable: true,
         sortValue: (a) => a.platforms.join(", "),
         render: (ad) => (
-          <div className="flex flex-wrap gap-1">
-            {ad.platforms.map((p) => (
-              <PlatformBadge key={p} platform={p} />
-            ))}
-          </div>
+          <span className="text-[13.5px] font-normal text-[#334155]">
+            {ad.platforms.join(", ")}
+          </span>
         ),
       },
       {
@@ -227,9 +225,9 @@ export function LiveAdsView() {
         sortable: true,
         sortValue: (a) => a.adType,
         render: (ad) => (
-          <Badge variant="secondary" className="rounded-md">
+          <span className="text-[13.5px] font-normal text-[#334155]">
             {ad.adType === "Image" ? t.common.image : t.common.video}
-          </Badge>
+          </span>
         ),
       },
       {
@@ -237,7 +235,7 @@ export function LiveAdsView() {
         header: t.common.consumption,
         sortable: true,
         sortValue: (a) => a.consumption,
-        className: "whitespace-nowrap font-semibold",
+        className: "whitespace-nowrap font-normal",
         render: (ad) => formatCurrency(ad.consumption, lang),
       },
       {
@@ -290,9 +288,9 @@ export function LiveAdsView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
         <div>
           <h1 className="crm-page-title">{t.liveAds.title}</h1>
           <p className="crm-page-subtitle">{t.liveAds.subtitle}</p>
@@ -351,9 +349,9 @@ export function LiveAdsView() {
         />
       </div>
 
-      {/* Filters */}
-      <Card className="p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* Unified Filters & Table Card */}
+      <Card className="p-4 sm:p-5 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative">
             <Search className="w-4 h-4 text-[#52627A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
@@ -364,7 +362,7 @@ export function LiveAdsView() {
                 setPage(1);
               }}
               placeholder={t.liveAds.searchPlaceholder}
-              className="pl-10"
+              className="pl-10 h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)] focus:shadow-[0_3px_12px_rgba(37,99,235,0.12)]"
             />
           </div>
 
@@ -375,7 +373,7 @@ export function LiveAdsView() {
               setPage(1);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -397,7 +395,7 @@ export function LiveAdsView() {
               setPage(1);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -417,7 +415,7 @@ export function LiveAdsView() {
               setPage(1);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -436,7 +434,7 @@ export function LiveAdsView() {
         </div>
 
         {duration === "custom" && (
-          <div className="grid grid-cols-2 sm:max-w-xs gap-2.5 mt-3">
+          <div className="grid grid-cols-2 sm:max-w-xs gap-2.5">
             <DatePicker
               value={customStart}
               onChange={(e) => setCustomStart(e.target.value)}
@@ -447,43 +445,35 @@ export function LiveAdsView() {
             />
           </div>
         )}
-      </Card>
 
-      {/* Table */}
-      <Card className="p-5">
         <Table<Advertisement>
           columns={columns}
           data={filteredAds}
           rowKey={(ad) => ad.id}
           pageSize={PAGE_SIZE}
           actionsHeader={t.common.actions}
-          actionsHeaderClassName="text-right"
           emptyContent={<EmptyState message={t.common.noData} />}
           renderActions={(ad) => (
-            <div className="inline-flex items-center gap-1.5">
-              <Button
+            <div className="inline-flex items-center gap-1">
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 onClick={() => {
                   setEditingAd(ad);
                   setModalOpen(true);
                 }}
-                className="px-2 hover:border-[#2563EB] hover:text-[#2563EB]"
+                className="p-1.5 rounded-lg text-[#52627A] hover:bg-[#F1F5F9] hover:text-[#17243B] transition-colors"
                 title={t.common.edit}
               >
                 <Edit3 className="w-4 h-4" />
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 onClick={() => handleDelete(ad)}
-                className="px-2 border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                className="p-1.5 rounded-lg text-[#52627A] hover:bg-red-50 hover:text-red-600 transition-colors"
                 title={t.common.delete}
               >
                 <Trash2 className="w-4 h-4" />
-              </Button>
+              </button>
             </div>
           )}
         />

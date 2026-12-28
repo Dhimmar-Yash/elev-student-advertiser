@@ -53,21 +53,16 @@ type CalendarViewMode = "day" | "week" | "month";
 
 const PLATFORMS: Platform[] = ["Instagram", "Facebook", "Snapchat", "TikTok"];
 
-const STATUS_PILL_STYLES: Record<CampaignStatus, string> = {
-  Active: "bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100",
-  Scheduled: "bg-blue-50 border-blue-300 text-blue-900 hover:bg-blue-100",
-  Paused: "bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100",
-  Draft: "bg-slate-100 border-slate-300 text-[#26364D] hover:bg-slate-200",
-  Completed: "bg-purple-50 border-purple-300 text-purple-900 hover:bg-purple-100",
-};
+const COMMON_EVENT_STYLE =
+  "bg-[#F8FAFC] border-[#E2E8F1] text-[#17243B] hover:bg-[#EFF6FF] hover:border-[#BFDBFE]";
 
-const STATUS_DOT_LEGEND: { status: CampaignStatus; dot: string }[] = [
-  { status: "Active", dot: "bg-emerald-500" },
-  { status: "Scheduled", dot: "bg-blue-500" },
-  { status: "Paused", dot: "bg-amber-500" },
-  { status: "Draft", dot: "bg-slate-400" },
-  { status: "Completed", dot: "bg-purple-500" },
-];
+const STATUS_PILL_STYLES: Record<CampaignStatus, string> = {
+  Active: COMMON_EVENT_STYLE,
+  Scheduled: COMMON_EVENT_STYLE,
+  Paused: COMMON_EVENT_STYLE,
+  Draft: COMMON_EVENT_STYLE,
+  Completed: COMMON_EVENT_STYLE,
+};
 
 function formatDateYMD(date: Date): string {
   const y = date.getFullYear();
@@ -379,18 +374,6 @@ export function PublishCalendarView() {
             <span>{t.publishCalendar.title}</span>
           </h1>
           <p className="crm-page-subtitle">{t.publishCalendar.subtitle}</p>
-        </div>
-
-        <div className="inline-flex flex-wrap items-center gap-3.5 px-4 py-2 rounded-xl bg-white border border-[#E2E8F1] shadow-[0_2px_9px_rgba(21,36,60,0.04)] self-start lg:self-auto">
-          {STATUS_DOT_LEGEND.map((item) => (
-            <span
-              key={item.status}
-              className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#26364D]"
-            >
-              <span className={`w-2 h-2 rounded-full ${item.dot}`} />
-              <span>{statusLabelMap[item.status]}</span>
-            </span>
-          ))}
         </div>
       </div>
 

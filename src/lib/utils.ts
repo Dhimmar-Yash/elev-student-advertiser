@@ -63,7 +63,7 @@ export function formatNumber(value: number, lang: Language = "en"): string {
 
 export function formatCurrency(value: number, lang: Language = "en"): string {
   const formatted = formatNumber(Math.round(value), lang);
-  return `${formatted} NOK`;
+  return `${formatted} kr`;
 }
 
 export function formatPercent(value: number): string {

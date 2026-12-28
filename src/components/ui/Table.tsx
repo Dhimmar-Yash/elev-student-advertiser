@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "./Button";
+import { Pagination } from "./Pagination";
 import { SearchField } from "./SearchField";
 import { Spinner } from "./Spinner";
 
@@ -165,18 +166,26 @@ function DataTable<T>({
                     key={col.key}
                     onClick={isSortable ? () => handleSort(col) : undefined}
                     className={cn(
-                      "text-left px-[10px] py-[12px] border-b border-border-table text-[12px] font-semibold text-ink-muted bg-table-header whitespace-nowrap leading-[1.2]",
-                      isSortable ? "cursor-pointer select-none hover:text-ink" : "",
+                      "text-left px-3 py-3 border-b border-[#EEF2F7] text-[13px] font-medium text-[#52627A] bg-[#F8FAFC] whitespace-nowrap leading-[1.3]",
+                      isSortable ? "cursor-pointer select-none hover:text-[#17243B]" : "",
                       col.headerClassName
                     )}
                   >
-                    <span className="inline-flex items-center gap-1">
-                      {col.header}
+                    <span className="inline-flex items-center gap-1.5">
                       {isSortable && (
-                        <span aria-hidden="true" className="text-[10px]">
-                          {isSorted ? (sortDir === "asc" ? "▲" : "▼") : "↕"}
+                        <span aria-hidden="true" className="text-[#94A3B8] shrink-0">
+                          {isSorted ? (
+                            sortDir === "asc" ? (
+                              <ArrowUp className="w-3.5 h-3.5 text-[#2563EB]" />
+                            ) : (
+                              <ArrowDown className="w-3.5 h-3.5 text-[#2563EB]" />
+                            )
+                          ) : (
+                            <ArrowUpDown className="w-3.5 h-3.5" />
+                          )}
                         </span>
                       )}
+                      {col.header}
                     </span>
                   </th>
                 );
@@ -184,7 +193,7 @@ function DataTable<T>({
               {renderActions && (
                 <th
                   className={cn(
-                    "text-left px-[10px] py-[12px] border-b border-border-table text-[12px] font-semibold text-ink-muted bg-table-header whitespace-nowrap leading-[1.2]",
+                    "text-left px-3 py-3 border-b border-[#EEF2F7] text-[13px] font-medium text-[#52627A] bg-[#F8FAFC] whitespace-nowrap leading-[1.3]",
                     actionsHeaderClassName
                   )}
                 >
@@ -221,15 +230,15 @@ function DataTable<T>({
                   key={rowKey(row, index)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={cn(
-                    "border-b border-border-table last:border-b-0",
-                    onRowClick ? "cursor-pointer hover:bg-[#F5F9FF] transition-colors" : ""
+                    "border-b border-[#F1F5F9] last:border-b-0 hover:bg-[#EFF6FF]/60 transition-colors",
+                    onRowClick ? "cursor-pointer" : ""
                   )}
                 >
                   {columns.map((col) => (
                     <td
                       key={col.key}
                       className={cn(
-                        "text-left px-[10px] py-[12px] text-[13px] leading-[1.25] text-ink align-middle",
+                        "text-left px-3 py-3.5 text-[13.5px] leading-[1.35] text-[#334155] font-normal align-middle",
                         col.className
                       )}
                     >
@@ -241,7 +250,7 @@ function DataTable<T>({
                     </td>
                   ))}
                   {renderActions && (
-                    <td className="text-left px-[10px] py-[12px] text-[13px] leading-[1.25] align-middle whitespace-nowrap">
+                    <td className="text-left px-3 py-3.5 text-[13.5px] leading-[1.35] align-middle whitespace-nowrap">
                       {renderActions(row)}
                     </td>
                   )}
@@ -253,35 +262,12 @@ function DataTable<T>({
       </div>
 
       {pageSize && pageSize > 0 && sortedData.length > pageSize && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-muted">
-          <span>
-            {showingLabel}{" "}
-            {(safePage - 1) * pageSize + 1}–
-            {Math.min(safePage * pageSize, sortedData.length)} {ofLabel}{" "}
-            {sortedData.length}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="small"
-              disabled={safePage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              {previousLabel}
-            </Button>
-            <span>
-              {safePage} / {totalPages}
-            </span>
-            <Button
-              variant="secondary"
-              size="small"
-              disabled={safePage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            >
-              {nextLabel}
-            </Button>
-          </div>
-        </div>
+        <Pagination
+          page={safePage}
+          pageSize={pageSize}
+          total={sortedData.length}
+          onPageChange={setPage}
+        />
       )}
     </div>
   );

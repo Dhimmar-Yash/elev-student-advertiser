@@ -159,12 +159,12 @@ export function LinksTrackingView() {
             {link.campaignSlug ? (
               <Link
                 href={`/campaigns/${link.campaignSlug}`}
-                className="font-semibold text-[#2563EB] hover:underline block"
+                className="font-normal text-[#17243B] hover:text-[#2563EB] hover:underline block"
               >
                 {link.campaignName || link.campaignId}
               </Link>
             ) : (
-              <div className="font-semibold text-[#17243B]">
+              <div className="font-normal text-[#17243B]">
                 {link.campaignName || link.campaignId}
               </div>
             )}
@@ -184,12 +184,12 @@ export function LinksTrackingView() {
             {link.adSlug ? (
               <Link
                 href={`/live-ads/${link.adSlug}`}
-                className="font-semibold text-[#17243B] hover:text-[#2563EB] block"
+                className="font-normal text-[#17243B] hover:text-[#2563EB] block"
               >
                 {link.adTitle || link.adId}
               </Link>
             ) : (
-              <div className="font-semibold text-[#17243B]">
+              <div className="font-normal text-[#17243B]">
                 {link.adTitle || link.adId}
               </div>
             )}
@@ -234,21 +234,14 @@ export function LinksTrackingView() {
           <>
             <span
               title={link.branchLink}
-              className="block truncate font-mono text-[12px] font-semibold text-[#2563EB]"
+              className="block truncate font-mono text-[12px] font-normal text-[#334155]"
             >
               {link.branchLink}
             </span>
-            <div className="mt-1">
-              <Badge
-                variant={
-                  link.linkMode === "branch_live" ? "default" : "secondary"
-                }
-                className="text-[10px] py-0 px-2"
-              >
-                {link.linkMode === "branch_live"
-                  ? t.linksTracking.linkModeLive
-                  : t.linksTracking.linkModePreview}
-              </Badge>
+            <div className="mt-0.5 text-[11px] text-[#64748B]">
+              {link.linkMode === "branch_live"
+                ? t.linksTracking.linkModeLive
+                : t.linksTracking.linkModePreview}
             </div>
           </>
         ),
@@ -258,7 +251,7 @@ export function LinksTrackingView() {
         header: t.linksTracking.inAppClicks,
         sortable: true,
         sortValue: (l) => l.inAppAdClicks ?? 0,
-        className: "font-semibold text-[#17243B]",
+        className: "font-normal text-[#334155]",
         render: (link) => (link.inAppAdClicks ?? 0).toLocaleString(),
       },
       {
@@ -266,7 +259,7 @@ export function LinksTrackingView() {
         header: t.linksTracking.branchClicks,
         sortable: true,
         sortValue: (l) => l.branchClicks,
-        className: "font-semibold text-purple-700",
+        className: "font-normal text-[#334155]",
         render: (link) => link.branchClicks.toLocaleString(),
       },
     ],
@@ -434,11 +427,17 @@ export function LinksTrackingView() {
         </div>
       </div>
 
-      {/* Search & Filter Bar */}
-      <Card className="p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full sm:w-[260px]">
-            <Search className="w-4 h-4 text-[#71809A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+      {errorMsg && (
+        <Alert variant="destructive">
+          <span className="font-medium">{errorMsg}</span>
+        </Alert>
+      )}
+
+      {/* Unified Filters & Tracking Links Table Card */}
+      <Card className="p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="relative w-full md:max-w-[320px]">
+            <Search className="w-4 h-4 text-[#52627A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -447,80 +446,72 @@ export function LinksTrackingView() {
                   ? "Søk kampanje, annonse, URL..."
                   : "Search campaign, ad, URL..."
               }
-              className="pl-10"
+              className="pl-10 h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)] focus:shadow-[0_3px_12px_rgba(37,99,235,0.12)]"
             />
           </div>
 
-          <div className="w-full sm:w-[190px]">
-            <Select value={appFilter} onValueChange={setAppFilter}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t.common.all}</SelectItem>
-                <SelectItem value="Studentkalender">
-                  {t.common.studentkalender}
-                </SelectItem>
-                <SelectItem value="Elevkalender">
-                  {t.common.elevkalender}
-                </SelectItem>
-                <SelectItem value="Both Apps">{t.common.bothApps}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+            <div className="w-full sm:w-[190px]">
+              <Select value={appFilter} onValueChange={setAppFilter}>
+                <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t.common.all}</SelectItem>
+                  <SelectItem value="Studentkalender">
+                    {t.common.studentkalender}
+                  </SelectItem>
+                  <SelectItem value="Elevkalender">
+                    {t.common.elevkalender}
+                  </SelectItem>
+                  <SelectItem value="Both Apps">{t.common.bothApps}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-          <div className="w-full sm:w-[190px]">
-            <Select value={placementFilter} onValueChange={setPlacementFilter}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t.common.allPlatforms}</SelectItem>
-                <SelectItem value="Instagram">Instagram</SelectItem>
-                <SelectItem value="Facebook">Facebook</SelectItem>
-                <SelectItem value="Snapchat">Snapchat</SelectItem>
-                <SelectItem value="TikTok">TikTok</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="w-full sm:w-[190px]">
+              <Select value={placementFilter} onValueChange={setPlacementFilter}>
+                <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t.common.allPlatforms}</SelectItem>
+                  <SelectItem value="Instagram">Instagram</SelectItem>
+                  <SelectItem value="Facebook">Facebook</SelectItem>
+                  <SelectItem value="Snapchat">Snapchat</SelectItem>
+                  <SelectItem value="TikTok">TikTok</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
-      </Card>
 
-      {errorMsg && (
-        <Alert variant="destructive">
-          <span className="font-medium">{errorMsg}</span>
-        </Alert>
-      )}
-
-      {/* Tracking Links Table */}
-      <Card className="p-4">
         <Table<EnrichedTrackingLink>
           columns={columns}
           data={filteredLinks}
           rowKey={(link) => link.id}
           loading={loading}
           pageSize={PAGE_SIZE}
+          actionsHeader={t.common.actions}
           emptyContent={<EmptyState message={t.common.noData} />}
           renderActions={(link) => (
-            <div className="flex items-center gap-1.5">
-              <Button
+            <div className="flex items-center gap-1">
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 onClick={() => handleCopy(link.branchLink)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] font-normal text-[#334155] hover:bg-[#F1F5F9] hover:text-[#17243B] transition-colors"
               >
-                <Copy className="w-3.5 h-3.5" />
+                <Copy className="w-3.5 h-3.5 text-[#64748B]" />
                 {t.linksTracking.copyLink}
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
-                variant="secondary"
-                size="sm"
                 onClick={() => handleTestLink(link)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] font-normal text-[#334155] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition-colors"
               >
-                <FlaskConical className="w-3.5 h-3.5" />
+                <FlaskConical className="w-3.5 h-3.5 text-[#64748B]" />
                 {t.linksTracking.testLink}
-              </Button>
+              </button>
             </div>
           )}
         />

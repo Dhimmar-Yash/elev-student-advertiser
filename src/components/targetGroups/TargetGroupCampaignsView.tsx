@@ -40,7 +40,7 @@ export function TargetGroupCampaignsView({
           <Link
             href={`/campaigns/${c.slug}`}
             onClick={(e) => e.stopPropagation()}
-            className="font-semibold text-[#17243B] hover:text-[#2563EB]"
+            className="font-normal text-[#17243B] hover:text-[#2563EB]"
           >
             {c.name}
           </Link>
@@ -60,11 +60,9 @@ export function TargetGroupCampaignsView({
         sortable: true,
         sortValue: (c) => c.platforms.join(", "),
         render: (c) => (
-          <div className="flex flex-wrap gap-1">
-            {c.platforms.map((p) => (
-              <PlatformBadge key={p} platform={p} />
-            ))}
-          </div>
+          <span className="text-[13.5px] font-normal text-[#334155]">
+            {c.platforms.join(", ")}
+          </span>
         ),
       },
       {
@@ -72,7 +70,7 @@ export function TargetGroupCampaignsView({
         header: t.carousels.coupon,
         sortable: true,
         sortValue: (c) => c.offer,
-        className: "text-[13px] text-[#2563EB] font-semibold",
+        className: "text-[13.5px] text-[#334155] font-normal",
         render: (c) => c.offer || "—",
       },
       {
@@ -104,7 +102,7 @@ export function TargetGroupCampaignsView({
         header: t.common.budget,
         sortable: true,
         sortValue: (c) => c.budget,
-        className: "whitespace-nowrap font-medium",
+        className: "whitespace-nowrap font-normal",
         render: (c) => formatCurrency(c.budget, lang),
       },
       {

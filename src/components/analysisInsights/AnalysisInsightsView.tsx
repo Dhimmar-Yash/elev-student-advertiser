@@ -176,7 +176,7 @@ export function AnalysisInsightsView() {
         render: (row) => (
           <Link
             href={`/campaigns/${row.slug}`}
-            className="font-semibold text-[#17243B] hover:text-[#2563EB] hover:underline transition-colors"
+            className="font-normal text-[#17243B] hover:text-[#2563EB] hover:underline transition-colors"
           >
             {row.campaignName}
           </Link>
@@ -186,11 +186,9 @@ export function AnalysisInsightsView() {
         key: "platforms",
         header: t.common.platform,
         render: (row) => (
-          <div className="flex flex-wrap gap-1">
-            {row.platforms.map((p) => (
-              <PlatformBadge key={p} platform={p} />
-            ))}
-          </div>
+          <span className="text-[13.5px] font-normal text-[#334155]">
+            {row.platforms.join(", ")}
+          </span>
         ),
       },
       {
@@ -205,7 +203,7 @@ export function AnalysisInsightsView() {
         header: t.analysisInsights.verifiedInAppClicks,
         sortable: true,
         sortValue: (r) => r.inAppClicks,
-        className: "font-semibold text-[#17243B]",
+        className: "font-normal text-[#334155]",
         render: (row) => row.inAppClicks.toLocaleString(),
       },
       {
@@ -213,7 +211,7 @@ export function AnalysisInsightsView() {
         header: t.analysisInsights.separateBranchClicks,
         sortable: true,
         sortValue: (r) => r.branchClicks,
-        className: "font-semibold text-[#17243B]",
+        className: "font-normal text-[#334155]",
         render: (row) => row.branchClicks.toLocaleString(),
       },
     ];
@@ -240,6 +238,40 @@ export function AnalysisInsightsView() {
     });
     return cols;
   }, [data?.reliableImpressionsAvailable, t]);
+
+  const platformColumns = useMemo<TableColumn<PlatformOverviewRow>[]>(
+    () => [
+      {
+        key: "platform",
+        header: t.common.platform,
+        sortable: true,
+        sortValue: (row) => row.platform,
+        render: (row) => <PlatformBadge platform={row.platform} />,
+      },
+      {
+        key: "campaignsCount",
+        header: t.nav.campaigns,
+        sortable: true,
+        sortValue: (row) => row.campaignsCount,
+        render: (row) => row.campaignsCount,
+      },
+      {
+        key: "inAppClicks",
+        header: t.analysisInsights.verifiedInAppClicks,
+        sortable: true,
+        sortValue: (row) => row.inAppClicks,
+        render: (row) => row.inAppClicks.toLocaleString(),
+      },
+      {
+        key: "branchClicks",
+        header: t.analysisInsights.separateBranchClicks,
+        sortable: true,
+        sortValue: (row) => row.branchClicks,
+        render: (row) => row.branchClicks.toLocaleString(),
+      },
+    ],
+    [t]
+  );
 
   const studentComparison = data?.appComparison.find(
     (a) => a.application === "Studentkalender"
@@ -534,48 +566,12 @@ export function AnalysisInsightsView() {
             <h2 className="crm-section-title mb-3">
               {t.analysisInsights.platformOverview}
             </h2>
-            <div className="crm-table-wrap">
-              <table className="crm-table">
-                <thead>
-                  <tr className="crm-thead-row">
-                    <th className="crm-th">{t.common.platform}</th>
-                    <th className="crm-th">{t.nav.campaigns}</th>
-                    <th className="crm-th">
-                      {t.analysisInsights.verifiedInAppClicks}
-                    </th>
-                    <th className="crm-th">
-                      {t.analysisInsights.separateBranchClicks}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(data?.platformOverview || []).length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="crm-td text-center">
-                        <EmptyState message={t.common.noData} />
-                      </td>
-                    </tr>
-                  ) : (
-                    (data?.platformOverview || []).map((row) => (
-                      <tr key={row.platform}>
-                        <td className="crm-td">
-                          <PlatformBadge platform={row.platform} />
-                        </td>
-                        <td className="crm-td font-medium text-[#17243B]">
-                          {row.campaignsCount}
-                        </td>
-                        <td className="crm-td font-semibold text-[#17243B]">
-                          {row.inAppClicks.toLocaleString()}
-                        </td>
-                        <td className="crm-td font-semibold text-[#17243B]">
-                          {row.branchClicks.toLocaleString()}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <Table<PlatformOverviewRow>
+              columns={platformColumns}
+              data={data?.platformOverview || []}
+              rowKey={(row) => row.platform}
+              emptyContent={<EmptyState message={t.common.noData} />}
+            />
           </Card>
         </TabsContent>
 

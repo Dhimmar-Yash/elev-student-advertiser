@@ -45,8 +45,8 @@ export function StatCard({
         <div
           className={
             compact
-              ? "text-[20px] sm:text-[22px] font-bold text-[#17243B] tracking-tight leading-tight"
-              : "text-[22px] sm:text-[24px] font-bold text-[#17243B] tracking-tight leading-tight"
+              ? "text-[20px] sm:text-[22px] font-normal text-[#17243B] tracking-tight leading-tight"
+              : "text-[22px] sm:text-[24px] font-normal text-[#17243B] tracking-tight leading-tight"
           }
         >
           {value}

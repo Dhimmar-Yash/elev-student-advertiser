@@ -93,67 +93,24 @@ export function StatusBadge({
   status: string;
   label?: string;
 }) {
-  const colorMap: Record<string, string> = {
-    Active: "bg-emerald-50 text-emerald-800 border-emerald-300",
-    Paused: "bg-amber-50 text-amber-800 border-amber-300",
-    Draft: "bg-slate-100 text-[#26364D] border-slate-300",
-    Scheduled: "bg-blue-50 text-blue-800 border-blue-300",
-    Completed: "bg-purple-50 text-purple-800 border-purple-300",
-  };
-
-  const dotMap: Record<string, string> = {
-    Active: "bg-emerald-600",
-    Paused: "bg-amber-600",
-    Draft: "bg-slate-500",
-    Scheduled: "bg-blue-600",
-    Completed: "bg-purple-600",
-  };
-
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold border whitespace-nowrap ${
-        colorMap[status] ?? "bg-slate-100 text-[#26364D] border-slate-300"
-      }`}
-    >
-      <span
-        className={`w-1.5 h-1.5 rounded-full ${dotMap[status] ?? "bg-slate-500"}`}
-      />
+    <span className="inline-flex items-center text-[13.5px] font-normal text-[#334155] whitespace-nowrap">
       {label ?? status}
     </span>
   );
 }
 
 export function PlatformBadge({ platform }: { platform: Platform }) {
-  const styleMap: Record<Platform, string> = {
-    Instagram: "bg-pink-50 text-pink-800 border-pink-300",
-    Facebook: "bg-blue-50 text-blue-800 border-blue-300",
-    Snapchat: "bg-yellow-50 text-yellow-900 border-yellow-300",
-    TikTok: "bg-[#17243B] text-white border-[#17243B]",
-  };
-
   return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[12px] font-semibold border whitespace-nowrap ${
-        styleMap[platform]
-      }`}
-    >
+    <span className="inline-flex items-center text-[13.5px] font-normal text-[#334155] whitespace-nowrap">
       {platform}
     </span>
   );
 }
 
 export function AppBadge({ app, label }: { app: AppTarget; label?: string }) {
-  const style =
-    app === "Studentkalender"
-      ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#93C5FD]"
-      : app === "Elevkalender"
-        ? "bg-teal-50 text-teal-800 border-teal-300"
-        : "bg-indigo-50 text-indigo-800 border-indigo-300";
-
   return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold border whitespace-nowrap ${style}`}
-    >
+    <span className="inline-flex items-center text-[13.5px] font-normal text-[#334155] whitespace-nowrap">
       {label ?? app}
     </span>
   );

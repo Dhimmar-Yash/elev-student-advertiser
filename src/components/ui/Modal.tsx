@@ -11,6 +11,8 @@ export interface ModalProps {
   subtitle?: string;
   children: React.ReactNode;
   maxWidthClass?: string;
+  headerClassName?: string;
+  bodyClassName?: string;
 }
 
 export function Modal({
@@ -20,6 +22,8 @@ export function Modal({
   subtitle,
   children,
   maxWidthClass = "max-w-2xl",
+  headerClassName,
+  bodyClassName,
 }: ModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -53,7 +57,12 @@ export function Modal({
         )}
       >
         {(title || subtitle) && (
-          <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-border-table shrink-0">
+          <div
+            className={cn(
+              "flex items-start justify-between gap-4 px-6 py-4 border-b border-border-table shrink-0",
+              headerClassName
+            )}
+          >
             <div className="min-w-0">
               {title && (
                 <h2 className="m-0 text-[18px] font-bold text-ink leading-snug">
@@ -76,7 +85,7 @@ export function Modal({
             </button>
           </div>
         )}
-        <div className="p-6 overflow-y-auto">{children}</div>
+        <div className={cn("p-6 overflow-y-auto", bodyClassName)}>{children}</div>
       </div>
     </div>
   );

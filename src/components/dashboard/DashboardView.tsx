@@ -14,6 +14,7 @@ import {
   MessageSquare,
   PiggyBank,
   Download,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   BarChart,
@@ -31,6 +32,7 @@ import { AppBadge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Label } from "@/components/ui/label";
+import { Modal } from "@/components/ui/Modal";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
@@ -41,8 +43,10 @@ import {
 } from "@/components/ui/Select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, type TableColumn } from "@/components/ui/Table";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AppTarget, Campaign, Platform } from "@/types/crm";
+import { formatMoney } from "@/lib/formatters";
 import {
   calcCPC,
   calcCTR,
@@ -65,7 +69,51 @@ export function DashboardView() {
   const [appFilter, setAppFilter] = useState<AppTarget>("Both Apps");
   const [platformFilter, setPlatformFilter] = useState<"All" | Platform>("All");
   const [recentCount, setRecentCount] = useState<5 | 10>(5);
-  const [page, setPage] = useState(1);
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  // Draft values inside the filter modal (applied on "Filter" click)
+  const [draftDuration, setDraftDuration] = useState<string>("overall");
+  const [draftCustomStart, setDraftCustomStart] = useState<string>("2026-08-01");
+  const [draftCustomEnd, setDraftCustomEnd] = useState<string>("2027-02-28");
+  const [draftAppFilter, setDraftAppFilter] = useState<AppTarget>("Both Apps");
+  const [draftPlatformFilter, setDraftPlatformFilter] = useState<"All" | Platform>("All");
+
+  const activeFilterCount =
+    (duration !== "overall" ? 1 : 0) +
+    (appFilter !== "Both Apps" ? 1 : 0) +
+    (platformFilter !== "All" ? 1 : 0);
+
+  const openFilterModal = () => {
+    setDraftDuration(duration);
+    setDraftCustomStart(customStart);
+    setDraftCustomEnd(customEnd);
+    setDraftAppFilter(appFilter);
+    setDraftPlatformFilter(platformFilter);
+    setFilterOpen(true);
+  };
+
+  const applyFilters = () => {
+    setDuration(draftDuration);
+    setCustomStart(draftCustomStart);
+    setCustomEnd(draftCustomEnd);
+    setAppFilter(draftAppFilter);
+    setPlatformFilter(draftPlatformFilter);
+    setFilterOpen(false);
+  };
+
+  const resetFilters = () => {
+    setDraftDuration("overall");
+    setDraftCustomStart("2026-08-01");
+    setDraftCustomEnd("2027-02-28");
+    setDraftAppFilter("Both Apps");
+    setDraftPlatformFilter("All");
+    setDuration("overall");
+    setCustomStart("2026-08-01");
+    setCustomEnd("2027-02-28");
+    setAppFilter("Both Apps");
+    setPlatformFilter("All");
+    setFilterOpen(false);
+  };
 
   const filteredCampaigns = useMemo(() => {
     return state.campaigns.filter((c) => {
@@ -162,9 +210,9 @@ export function DashboardView() {
     });
   }, [filteredCampaigns]);
 
-  const maxPlatformSpent = Math.max(
-    1,
-    ...platformBreakdown.map((p) => p.spent)
+  const totalPlatformSpent = useMemo(
+    () => platformBreakdown.reduce((acc, p) => acc + p.spent, 0),
+    [platformBreakdown]
   );
 
   const recentCampaigns = useMemo(() => {
@@ -184,7 +232,7 @@ export function DashboardView() {
           <Link
             href={`/campaigns/${c.slug}`}
             onClick={(e) => e.stopPropagation()}
-            className="font-semibold text-[#17243B] hover:text-[#2563EB] transition-colors"
+            className="font-normal text-[#17243B] hover:text-[#2563EB] transition-colors"
           >
             {c.name}
           </Link>
@@ -203,11 +251,9 @@ export function DashboardView() {
         sortable: true,
         sortValue: (c) => c.platforms.join(", "),
         render: (c) => (
-          <div className="flex flex-wrap gap-1">
-            {c.platforms.map((p) => (
-              <PlatformBadge key={p} platform={p} />
-            ))}
-          </div>
+          <span className="text-[13.5px] font-normal text-[#334155]">
+            {c.platforms.join(", ")}
+          </span>
         ),
       },
       {
@@ -215,7 +261,7 @@ export function DashboardView() {
         header: t.common.budget,
         sortable: true,
         sortValue: (c) => c.budget,
-        className: "whitespace-nowrap font-medium",
+        className: "whitespace-nowrap font-normal",
         render: (c) => formatCurrency(c.budget, lang),
       },
       {
@@ -223,7 +269,7 @@ export function DashboardView() {
         header: t.common.consumption,
         sortable: true,
         sortValue: (c) => c.consumption,
-        className: "whitespace-nowrap font-medium",
+        className: "whitespace-nowrap font-normal",
         render: (c) => formatCurrency(c.consumption, lang),
       },
       {
@@ -317,124 +363,151 @@ export function DashboardView() {
           <h1 className="crm-page-title">{t.dashboard.title}</h1>
           <p className="crm-page-subtitle mt-0.5">{t.dashboard.subtitle}</p>
         </div>
-        <Button
-          type="button"
-          size="sm"
-          onClick={handleExportDashboardCSV}
-          className="shrink-0 h-9 px-4"
-        >
-          <Download className="w-4 h-4" />
-          {t.dashboard.exportAllCsv}
-        </Button>
+        <div className="flex items-center gap-2.5 flex-wrap shrink-0 mr-5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={openFilterModal}
+            className="h-9 px-4"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span>{lang === "no" ? "Filtre" : "Filters"}</span>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[11px] font-bold">
+                {activeFilterCount}
+              </span>
+            )}
+          </Button>
+          {/* <Button
+            type="button"
+            size="sm"
+            onClick={handleExportDashboardCSV}
+            className="h-9 px-4"
+          >
+            <Download className="w-4 h-4" />
+            {t.dashboard.exportAllCsv}
+          </Button> */}
+        </div>
       </div>
 
-      {/* Filters Card */}
-      <Card className="p-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 min-w-[200px] flex-1 sm:flex-initial">
-            <Label className="mb-0 whitespace-nowrap text-[#52627A]">
-              {t.dashboard.duration}:
+      {/* Filter Modal */}
+      <Modal
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title={lang === "no" ? "Filter" : "Filter"}
+        maxWidthClass="max-w-[440px]"
+        headerClassName="px-6 py-3"
+        bodyClassName="px-6 pt-3 pb-5"
+      >
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label className="mb-0 text-[13px] font-medium text-ink">
+              {t.dashboard.duration}
             </Label>
-            <div className="w-full sm:w-44">
-              <Select
-                value={duration}
-                onValueChange={(val) => {
-                  setDuration(val);
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="h-9 py-1.5">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="overall">{t.dashboard.durations.overall}</SelectItem>
-                  <SelectItem value="7d">{t.dashboard.durations["7d"]}</SelectItem>
-                  <SelectItem value="90d">{t.dashboard.durations["90d"]}</SelectItem>
-                  <SelectItem value="6m">{t.dashboard.durations["6m"]}</SelectItem>
-                  <SelectItem value="1y">{t.dashboard.durations["1y"]}</SelectItem>
-                  <SelectItem value="custom">{t.dashboard.durations.custom}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <Select
+              value={draftDuration}
+              onValueChange={(val) => setDraftDuration(val)}
+            >
+              <SelectTrigger className="h-11 rounded-xl">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="overall">{t.dashboard.durations.overall}</SelectItem>
+                <SelectItem value="7d">{t.dashboard.durations["7d"]}</SelectItem>
+                <SelectItem value="90d">{t.dashboard.durations["90d"]}</SelectItem>
+                <SelectItem value="6m">{t.dashboard.durations["6m"]}</SelectItem>
+                <SelectItem value="1y">{t.dashboard.durations["1y"]}</SelectItem>
+                <SelectItem value="custom">{t.dashboard.durations.custom}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="flex items-center gap-2 min-w-[200px] flex-1 sm:flex-initial">
-            <Label className="mb-0 whitespace-nowrap text-[#52627A]">
-              {t.common.application}:
-            </Label>
-            <div className="w-full sm:w-44">
-              <Select
-                value={appFilter}
-                onValueChange={(val) => {
-                  setAppFilter(val as AppTarget);
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="h-9 py-1.5">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Both Apps">{t.common.bothApps}</SelectItem>
-                  <SelectItem value="Studentkalender">{t.common.studentkalender}</SelectItem>
-                  <SelectItem value="Elevkalender">{t.common.elevkalender}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 min-w-[190px] flex-1 sm:flex-initial">
-            <Label className="mb-0 whitespace-nowrap text-[#52627A]">
-              {t.common.platform}:
-            </Label>
-            <div className="w-full sm:w-44">
-              <Select
-                value={platformFilter}
-                onValueChange={(val) => {
-                  setPlatformFilter(val as "All" | Platform);
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="h-9 py-1.5">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="All">{t.common.allPlatforms}</SelectItem>
-                  {PLATFORMS.map((p) => (
-                    <SelectItem key={p} value={p}>
-                      {p}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {duration === "custom" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1.5">
-                <Label className="mb-0 whitespace-nowrap text-[#52627A]">
-                  {t.common.fromDate}:
+          {draftDuration === "custom" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="mb-0 text-[13px] font-medium text-ink">
+                  {t.common.fromDate}
                 </Label>
                 <DatePicker
-                  value={customStart}
-                  onChange={(e) => setCustomStart(e.target.value)}
-                  className="h-9 py-1.5"
+                  value={draftCustomStart}
+                  onChange={(e) => setDraftCustomStart(e.target.value)}
+                  className="h-11 rounded-xl"
                 />
               </div>
-              <div className="flex items-center gap-1.5">
-                <Label className="mb-0 whitespace-nowrap text-[#52627A]">
-                  {t.common.toDate}:
+              <div className="space-y-1.5">
+                <Label className="mb-0 text-[13px] font-medium text-ink">
+                  {t.common.toDate}
                 </Label>
                 <DatePicker
-                  value={customEnd}
-                  onChange={(e) => setCustomEnd(e.target.value)}
-                  className="h-9 py-1.5"
+                  value={draftCustomEnd}
+                  onChange={(e) => setDraftCustomEnd(e.target.value)}
+                  className="h-11 rounded-xl"
                 />
               </div>
             </div>
           )}
+
+          <div className="space-y-1.5">
+            <Label className="mb-0 text-[13px] font-medium text-ink">
+              {t.common.application}
+            </Label>
+            <Select
+              value={draftAppFilter}
+              onValueChange={(val) => setDraftAppFilter(val as AppTarget)}
+            >
+              <SelectTrigger className="h-11 rounded-xl">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Both Apps">{t.common.bothApps}</SelectItem>
+                <SelectItem value="Studentkalender">{t.common.studentkalender}</SelectItem>
+                <SelectItem value="Elevkalender">{t.common.elevkalender}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="mb-0 text-[13px] font-medium text-ink">
+              {t.common.platform}
+            </Label>
+            <Select
+              value={draftPlatformFilter}
+              onValueChange={(val) => setDraftPlatformFilter(val as "All" | Platform)}
+            >
+              <SelectTrigger className="h-11 rounded-xl">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">{t.common.allPlatforms}</SelectItem>
+                {PLATFORMS.map((p) => (
+                  <SelectItem key={p} value={p}>
+                    {p}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={resetFilters}
+              className="h-11 rounded-xl w-full"
+            >
+              {lang === "no" ? "Nullstill" : "Reset"}
+            </Button>
+            <Button
+              type="button"
+              onClick={applyFilters}
+              className="h-11 rounded-xl w-full"
+            >
+              {lang === "no" ? "Filtrer" : "Filter"}
+            </Button>
+          </div>
         </div>
-      </Card>
+      </Modal>
 
       {/* 10 KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5">
@@ -511,44 +584,54 @@ export function DashboardView() {
       </div>
 
       {/* Platform-wise Advertising Consumption + Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-        <Card className="lg:col-span-5 p-4">
-          <h2 className="crm-section-title mb-2.5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <Card className="lg:col-span-5 p-5 flex flex-col min-h-[340px]">
+          <h2 className="crm-section-title mb-2">
             {t.dashboard.platformConsumption}
           </h2>
-          <div className="space-y-2.5">
-            {platformBreakdown.map((item) => {
-              const pct = Math.round((item.spent / maxPlatformSpent) * 100);
+          <div className="flex-1 flex flex-col justify-between gap-2">
+            {platformBreakdown.map((item, idx) => {
+              const share =
+                totalPlatformSpent > 0
+                  ? ((item.spent / totalPlatformSpent) * 100).toFixed(1)
+                  : "0.0";
               return (
-                <div key={item.platform} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <PlatformBadge platform={item.platform} />
-                      <span className="text-[13px] font-medium text-[#52627A] whitespace-nowrap">
-                        {formatNumber(item.clicks, lang)} {t.common.clicks.toLowerCase()}
-                      </span>
+                <ProgressBar
+                  key={item.platform}
+                  label={item.platform}
+                  value={item.spent}
+                  max={totalPlatformSpent || 1}
+                  valueLabel={formatMoney(item.spent)}
+                  variant="default"
+                  size="medium"
+                  tooltipPosition={idx === 0 ? "bottom" : "top"}
+                  tooltipContent={
+                    <div className="space-y-0.5">
+                      <div className="font-medium text-[#17243B]">
+                        {item.platform} · {share}%
+                      </div>
+                      <div className="text-[#52627A]">
+                        {t.common.consumption}: {formatMoney(item.spent)}
+                      </div>
+                      <div className="text-[#52627A]">
+                        {t.common.budget}: {formatMoney(item.budget)}
+                      </div>
+                      <div className="text-[#52627A]">
+                        {t.common.clicks}: {formatNumber(item.clicks, lang)}
+                      </div>
                     </div>
-                    <span className="text-[14px] font-bold text-[#17243B] whitespace-nowrap">
-                      {formatCurrency(item.spent, lang)}
-                    </span>
-                  </div>
-                  <div className="h-2 bg-[#E2E8F1] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#2563EB] rounded-full transition-all duration-300"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
+                  }
+                />
               );
             })}
           </div>
         </Card>
 
-        <Card className="lg:col-span-7 p-4">
-          <h2 className="crm-section-title mb-2">
+        <Card className="lg:col-span-7 p-5 flex flex-col min-h-[340px]">
+          <h2 className="crm-section-title mb-3">
             {t.dashboard.platformChart}
           </h2>
-          <div className="h-44 w-full">
+          <div className="flex-1 h-[280px] min-h-[260px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={platformBreakdown}
@@ -616,13 +699,22 @@ export function DashboardView() {
               value={String(recentCount)}
               onValueChange={(val) => {
                 setRecentCount(val === "10" ? 10 : 5);
-                setPage(1);
               }}
               className="w-auto"
             >
-              <TabsList>
-                <TabsTrigger value="5">{t.dashboard.showLast5}</TabsTrigger>
-                <TabsTrigger value="10">{t.dashboard.showLast10}</TabsTrigger>
+              <TabsList className="bg-transparent border-0 p-0 gap-1">
+                <TabsTrigger
+                  value="5"
+                  className="px-3 py-1 rounded-lg font-medium text-[#52627A] hover:bg-[#F3F6FB] data-[state=active]:bg-[#EFF6FF] data-[state=active]:text-[#2563EB] data-[state=active]:shadow-none"
+                >
+                  {t.dashboard.showLast5}
+                </TabsTrigger>
+                <TabsTrigger
+                  value="10"
+                  className="px-3 py-1 rounded-lg font-medium text-[#52627A] hover:bg-[#F3F6FB] data-[state=active]:bg-[#EFF6FF] data-[state=active]:text-[#2563EB] data-[state=active]:shadow-none"
+                >
+                  {t.dashboard.showLast10}
+                </TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
