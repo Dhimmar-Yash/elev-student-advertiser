@@ -3,12 +3,17 @@
 import React, { useMemo, useState } from "react";
 import { Edit3, Layers, Plus, Search, Trash2 } from "lucide-react";
 import { useCRMStore } from "@/hooks/useCRMStore";
-import { AppBadge } from "@/components/ui/Badge";
 import AreaSearchSelect from "@/components/ui/AreaSearchSelect";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/Select";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AppTarget, TargetGroup } from "@/types/crm";
@@ -29,7 +34,7 @@ export function TargetGroupsView() {
   } = useCRMStore();
 
   const [search, setSearch] = useState("");
-  const [appFilter, setAppFilter] = useState<AppTarget>("Both Apps");
+  const [appFilter, setAppFilter] = useState<"" | AppTarget>("");
   const [areaFilter, setAreaFilter] = useState<number | "ALL">("ALL");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<TargetGroup | null>(null);
@@ -45,6 +50,7 @@ export function TargetGroupsView() {
         return false;
       }
       if (
+        appFilter &&
         appFilter !== "Both Apps" &&
         tg.application !== appFilter &&
         tg.application !== "Both Apps"
@@ -62,8 +68,18 @@ export function TargetGroupsView() {
     });
   }, [state.targetGroups, search, appFilter, areaFilter]);
 
+  const linkedCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of state.campaigns) {
+      if (c.targetGroupId) {
+        map.set(c.targetGroupId, (map.get(c.targetGroupId) || 0) + 1);
+      }
+    }
+    return map;
+  }, [state.campaigns]);
+
   const getLinkedCampaignCount = (tgId: string) =>
-    state.campaigns.filter((c) => c.targetGroupId === tgId).length;
+    linkedCountMap.get(tgId) || 0;
 
   const columns = useMemo<TableColumn<TargetGroup>[]>(
     () => [
@@ -74,8 +90,8 @@ export function TargetGroupsView() {
         sortValue: (tg) => tg.name,
         render: (tg) => (
           <>
-            <div className="font-semibold text-[#17243B]">{tg.name}</div>
-            <div className="text-[12px] font-medium text-[#52627A] mt-0.5">
+            <div className="font-normal text-[#17243B]">{tg.name}</div>
+            <div className="text-[12px] text-[#64748B] mt-0.5">
               {tg.groupType}
             </div>
           </>
@@ -86,7 +102,13 @@ export function TargetGroupsView() {
         header: t.common.application,
         sortable: true,
         sortValue: (tg) => tg.application,
-        render: (tg) => <AppBadge app={tg.application} />,
+        className: "whitespace-nowrap text-[#334155]",
+        render: (tg) =>
+          tg.application === "Both Apps"
+            ? t.common.bothApps
+            : tg.application === "Studentkalender"
+            ? t.common.studentkalender
+            : t.common.elevkalender,
       },
       {
         key: "area",
@@ -101,7 +123,7 @@ export function TargetGroupsView() {
         header: t.targetGroups.usersCount,
         sortable: true,
         sortValue: (tg) => tg.usersCount,
-        className: "font-semibold whitespace-nowrap",
+        className: "whitespace-nowrap font-normal text-[#334155]",
         render: (tg) => formatNumber(tg.usersCount, lang),
       },
       {
@@ -128,8 +150,28 @@ export function TargetGroupsView() {
         className: "whitespace-nowrap",
         render: (tg) => tg.maxAge,
       },
+      {
+        key: "campaigns",
+        header: lang === "no" ? "Kampanjer" : "Campaigns",
+        sortable: true,
+        sortValue: (tg) => linkedCountMap.get(tg.id) || 0,
+        className: "whitespace-nowrap",
+        render: (tg) => {
+          const linkedCount = linkedCountMap.get(tg.id) || 0;
+          return (
+            <button
+              type="button"
+              onClick={() => openTargetGroupCampaigns(tg.id)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] font-normal text-[#334155] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition-colors"
+            >
+              <Layers className="w-3.5 h-3.5 text-[#64748B]" />
+              {t.targetGroups.showCampaigns} ({linkedCount})
+            </button>
+          );
+        },
+      },
     ],
-    [lang, t]
+    [lang, linkedCountMap, openTargetGroupCampaigns, t]
   );
 
   const handleDelete = (tg: TargetGroup) => {
@@ -152,12 +194,12 @@ export function TargetGroupsView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="crm-page-title">{t.targetGroups.title}</h1>
-          <p className="crm-page-subtitle">{t.targetGroups.subtitle}</p>
+          <p className="crm-page-subtitle mt-0.5">{t.targetGroups.subtitle}</p>
         </div>
 
         <Button
@@ -172,69 +214,57 @@ export function TargetGroupsView() {
         </Button>
       </div>
 
-      {/* Search, Application & Area Filters */}
-      <Card className="p-3.5 flex flex-wrap items-center gap-3">
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-[#52627A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <Input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-            placeholder={t.targetGroups.searchPlaceholder}
-            className="pl-10"
-          />
-        </div>
-
-        <div className="hidden sm:block h-7 w-px bg-[#E2E8F1]" />
-
-        <Tabs
-          value={appFilter}
-          onValueChange={(val) => {
-            setAppFilter(val as AppTarget);
-          }}
-          className="w-auto"
-        >
-          <TabsList className="bg-transparent border-0 p-0 gap-1.5">
-            {(["Both Apps", "Studentkalender", "Elevkalender"] as AppTarget[]).map(
-              (app) => {
-                const label =
-                  app === "Both Apps"
-                    ? t.common.bothApps
-                    : app === "Studentkalender"
-                    ? t.common.studentkalender
-                    : t.common.elevkalender;
-                return (
-                  <TabsTrigger key={app} value={app} className="px-4 py-2 rounded-xl">
-                    {label}
-                  </TabsTrigger>
-                );
-              }
-            )}
-          </TabsList>
-        </Tabs>
-
-        <div className="hidden sm:block h-7 w-px bg-[#E2E8F1]" />
-
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
-          <span className="text-[13px] font-semibold text-[#52627A] whitespace-nowrap">
-            {t.common.area}:
-          </span>
-          <div className="w-full sm:w-64">
-            <AreaSearchSelect
-              allowAll
-              value={areaFilter}
-              onChange={(val) => {
-                setAreaFilter(val);
+      {/* Unified Filters & Table Card */}
+      <Card className="p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="relative w-full md:max-w-[340px]">
+            <Search className="w-4 h-4 text-[#52627A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
               }}
+              placeholder={t.targetGroups.searchPlaceholder}
+              className="pl-10 h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)] focus:shadow-[0_3px_12px_rgba(37,99,235,0.12)]"
             />
           </div>
-        </div>
-      </Card>
 
-      {/* Table */}
-      <Card className="p-5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+            <div className="w-full sm:w-[190px]">
+              <Select
+                value={appFilter}
+                onValueChange={(val) => setAppFilter(val as AppTarget)}
+              >
+                <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
+                  <SelectValue placeholder={t.common.application} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Both Apps">{t.common.bothApps}</SelectItem>
+                  <SelectItem value="Studentkalender">
+                    {t.common.studentkalender}
+                  </SelectItem>
+                  <SelectItem value="Elevkalender">
+                    {t.common.elevkalender}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="w-full sm:w-[210px]">
+              <AreaSearchSelect
+                allowAll
+                allLabel={t.common.area}
+                value={areaFilter}
+                onChange={(val) => {
+                  setAreaFilter(val);
+                }}
+                buttonClassName="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]"
+              />
+            </div>
+          </div>
+        </div>
+
         <Table<TargetGroup>
           columns={columns}
           data={filtered}
@@ -243,45 +273,30 @@ export function TargetGroupsView() {
           defaultSortKey="name"
           defaultSortDir="asc"
           actionsHeader={t.common.actions}
-          actionsHeaderClassName="text-right"
           emptyContent={<EmptyState message={t.common.noData} />}
           renderActions={(tg) => {
             const linkedCount = getLinkedCampaignCount(tg.id);
             return (
-              <div className="flex items-center justify-end gap-1.5">
-                <Button
+              <div className="inline-flex items-center gap-1">
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => openTargetGroupCampaigns(tg.id)}
-                  className="h-8 hover:border-[#2563EB] hover:text-[#2563EB]"
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                  {t.targetGroups.showCampaigns} ({linkedCount})
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
                   onClick={() => {
                     setEditingGroup(tg);
                     setModalOpen(true);
                   }}
-                  className="h-8 w-8 rounded-lg text-[#52627A] hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                  className="p-1.5 rounded-lg text-[#52627A] hover:bg-[#F1F5F9] hover:text-[#17243B] transition-colors"
                   title={t.common.edit}
                   aria-label={t.common.edit}
                 >
                   <Edit3 className="w-4 h-4" />
-                </Button>
-                <Button
+                </button>
+                <button
                   type="button"
-                  variant="outline"
-                  size="icon"
                   onClick={() => handleDelete(tg)}
-                  className={`h-8 w-8 rounded-lg ${
+                  className={`p-1.5 rounded-lg transition-colors ${
                     linkedCount > 0
-                      ? "border-[#E2E8F1] bg-[#F1F5F9] text-[#94A3B8] hover:bg-[#F1F5F9] cursor-not-allowed"
-                      : "border-red-200 bg-red-50 text-red-600 hover:border-red-300 hover:bg-red-100 hover:text-red-700"
+                      ? "text-[#94A3B8] cursor-not-allowed"
+                      : "text-[#52627A] hover:bg-red-50 hover:text-red-600"
                   }`}
                   title={
                     linkedCount > 0
@@ -295,7 +310,7 @@ export function TargetGroupsView() {
                   }
                 >
                   <Trash2 className="w-4 h-4" />
-                </Button>
+                </button>
               </div>
             );
           }}

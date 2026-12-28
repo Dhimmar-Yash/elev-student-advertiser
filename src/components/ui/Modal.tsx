@@ -11,6 +11,8 @@ export interface ModalProps {
   subtitle?: string;
   children: React.ReactNode;
   maxWidthClass?: string;
+  headerClassName?: string;
+  bodyClassName?: string;
 }
 
 export function Modal({
@@ -20,6 +22,8 @@ export function Modal({
   subtitle,
   children,
   maxWidthClass = "max-w-2xl",
+  headerClassName,
+  bodyClassName,
 }: ModalProps) {
   useEffect(() => {
     if (!open) return;

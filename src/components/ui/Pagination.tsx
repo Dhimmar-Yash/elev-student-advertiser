@@ -3,13 +3,37 @@
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCRMStore } from "@/hooks/useCRMStore";
-import { Button } from "@/components/ui/Button";
 
 interface PaginationProps {
   page: number;
   pageSize: number;
   total: number;
   onPageChange: (page: number) => void;
+  showSummary?: boolean;
+}
+
+function getPaginationPages(
+  current: number,
+  totalPages: number
+): Array<number | "..."> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  if (current <= 4) {
+    return [1, 2, 3, 4, 5, "...", totalPages];
+  }
+  if (current >= totalPages - 3) {
+    return [
+      1,
+      "...",
+      totalPages - 4,
+      totalPages - 3,
+      totalPages - 2,
+      totalPages - 1,
+      totalPages,
+    ];
+  }
+  return [1, "...", current - 1, current, current + 1, "...", totalPages];
 }
 
 export function Pagination({
@@ -17,53 +41,79 @@ export function Pagination({
   pageSize,
   total,
   onPageChange,
+  showSummary = true,
 }: PaginationProps) {
   const { t } = useCRMStore();
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const end = Math.min(total, page * pageSize);
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const start = total === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const end = Math.min(total, safePage * pageSize);
+  const pages = getPaginationPages(safePage, totalPages);
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#E2E8F1] text-[13px] text-[#52627A]">
-      <div>
-        {t.common.showing} <span className="font-semibold text-[#17243B]">{start}</span>–
-        <span className="font-semibold text-[#17243B]">{end}</span> {t.common.of}{" "}
-        <span className="font-semibold text-[#17243B]">{total}</span>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <Button
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#F1F5F9] text-[13px] text-[#64748B]">
+      {showSummary ? (
+        <div>
+          {t.common.showing}{" "}
+          <span className="font-medium text-[#334155]">{start}</span>–
+          <span className="font-medium text-[#334155]">{end}</span>{" "}
+          {t.common.of}{" "}
+          <span className="font-medium text-[#334155]">{total}</span>
+        </div>
+      ) : (
+        <div />
+      )}
+
+      <nav
+        aria-label="Pagination"
+        className="flex items-center gap-1.5 select-none"
+      >
+        <button
           type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(Math.max(1, page - 1))}
-          disabled={page <= 1}
+          aria-label={t.common.prev}
+          disabled={safePage <= 1}
+          onClick={() => onPageChange(Math.max(1, safePage - 1))}
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#334155] hover:bg-[#F3F6FB] disabled:text-[#CBD5E1] disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
-          {t.common.prev}
-        </Button>
-        {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-          <Button
-            key={p}
-            type="button"
-            variant={p === page ? "default" : "outline"}
-            size="sm"
-            onClick={() => onPageChange(p)}
-            className="w-8 h-8 px-0"
-          >
-            {p}
-          </Button>
-        ))}
-        <Button
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+
+        {pages.map((item, idx) =>
+          item === "..." ? (
+            <span
+              key={`ellipsis-${idx}`}
+              className="inline-flex items-center justify-center min-w-[24px] h-8 text-[13px] text-[#64748B]"
+            >
+              ...
+            </span>
+          ) : (
+            <button
+              key={item}
+              type="button"
+              aria-current={item === safePage ? "page" : undefined}
+              onClick={() => onPageChange(item)}
+              className={[
+                "inline-flex items-center justify-center min-w-[34px] h-[34px] px-2.5 rounded-lg text-[13px] transition-colors",
+                item === safePage
+                  ? "bg-[#2563EB] text-white font-medium shadow-sm"
+                  : "bg-[#F3F6FB] text-[#334155] font-normal hover:bg-[#E7EDF7]",
+              ].join(" ")}
+            >
+              {item}
+            </button>
+          )
+        )}
+
+        <button
           type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-          disabled={page >= totalPages}
+          aria-label={t.common.next}
+          disabled={safePage >= totalPages}
+          onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#334155] hover:bg-[#F3F6FB] disabled:text-[#CBD5E1] disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors"
         >
-          {t.common.next}
-          <ChevronRight className="w-3.5 h-3.5" />
-        </Button>
-      </div>
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </nav>
     </div>
   );
 }

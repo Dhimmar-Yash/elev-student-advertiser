@@ -146,7 +146,7 @@ export function CarouselsView() {
           <Link
             href={`/coupon-carousels/${car.slug}`}
             onClick={(e) => e.stopPropagation()}
-            className="font-semibold text-[#17243B] hover:text-[#2563EB]"
+            className="font-normal text-[#17243B] hover:text-[#2563EB]"
           >
             {car.campaignName}
           </Link>
@@ -172,7 +172,7 @@ export function CarouselsView() {
         header: t.carousels.coupon,
         sortable: true,
         sortValue: (car) => car.coupon,
-        className: "text-[13px] font-semibold text-[#2563EB]",
+        className: "text-[13.5px] font-normal text-[#334155]",
         render: (car) => car.coupon,
       },
       {
@@ -204,7 +204,7 @@ export function CarouselsView() {
         header: t.common.budget,
         sortable: true,
         sortValue: (car) => car.budget,
-        className: "whitespace-nowrap font-medium",
+        className: "whitespace-nowrap font-normal",
         render: (car) => formatCurrency(car.budget, lang),
       },
       {
@@ -235,12 +235,12 @@ export function CarouselsView() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="crm-page-title">{t.carousels.title}</h1>
-          <p className="crm-page-subtitle">{t.carousels.subtitle}</p>
+          <p className="crm-page-subtitle mt-0.5">{t.carousels.subtitle}</p>
         </div>
         <Button asChild>
           <Link href="/coupon-carousels/new">
@@ -250,8 +250,8 @@ export function CarouselsView() {
         </Button>
       </div>
 
-      {/* Compact Single-Row Filters */}
-      <Card className="p-3.5">
+      {/* Unified Filters & Table Card */}
+      <Card className="p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center gap-3">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 text-[#52627A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -262,7 +262,7 @@ export function CarouselsView() {
                 setSearch(e.target.value);
               }}
               placeholder={t.carousels.searchPlaceholder}
-              className="pl-10"
+              className="pl-10 h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)] focus:shadow-[0_3px_12px_rgba(37,99,235,0.12)]"
             />
           </div>
 
@@ -273,6 +273,7 @@ export function CarouselsView() {
               onChange={(val) => {
                 setTgFilter(val);
               }}
+              buttonClassName="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]"
             />
           </div>
 
@@ -283,6 +284,7 @@ export function CarouselsView() {
               onChange={(val) => {
                 setAreaFilter(val);
               }}
+              buttonClassName="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]"
             />
           </div>
 
@@ -291,10 +293,10 @@ export function CarouselsView() {
             <button
               type="button"
               onClick={() => setFiltersOpen((prev) => !prev)}
-              className={`crm-input w-full lg:w-auto min-w-[140px] flex items-center justify-between gap-2.5 px-3.5 cursor-pointer transition-colors ${
+              className={`crm-input h-10 w-full lg:w-auto min-w-[140px] flex items-center justify-between gap-2.5 px-3.5 cursor-pointer bg-white rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)] transition-colors ${
                 filtersOpen || activeAdvancedCount > 0
                   ? "!border-[#1E3A8A] text-[#17243B] font-semibold"
-                  : "hover:border-[#94A3B8] text-[#17243B] font-medium"
+                  : "border-[#EEF2F7] hover:border-[#CBD5E1] text-[#17243B] font-medium"
               }`}
             >
               <span className="inline-flex items-center gap-2">
@@ -462,10 +464,6 @@ export function CarouselsView() {
             )}
           </div>
         </div>
-      </Card>
-
-      {/* Table */}
-      <Card className="p-5">
         <Table<CouponCarousel>
           columns={columns}
           data={filtered}

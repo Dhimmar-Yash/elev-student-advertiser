@@ -93,7 +93,7 @@ export function ReportsView() {
           <Link
             href={`/campaigns/${c.slug}`}
             onClick={(e) => e.stopPropagation()}
-            className="font-semibold text-[#17243B] hover:text-[#2563EB]"
+            className="font-normal text-[#17243B] hover:text-[#2563EB]"
           >
             {c.name}
           </Link>
@@ -105,11 +105,9 @@ export function ReportsView() {
         sortable: true,
         sortValue: (c) => c.platforms.join(", "),
         render: (c) => (
-          <div className="flex flex-wrap gap-1">
-            {c.platforms.map((p) => (
-              <PlatformBadge key={p} platform={p} />
-            ))}
-          </div>
+          <span className="text-[13.5px] font-normal text-[#334155]">
+            {c.platforms.join(", ")}
+          </span>
         ),
       },
       {
@@ -149,7 +147,7 @@ export function ReportsView() {
         header: t.common.cpc,
         sortable: true,
         sortValue: (c) => (c.clicks > 0 ? calcCPC(c.consumption, c.clicks) : null),
-        className: "whitespace-nowrap font-medium",
+        className: "whitespace-nowrap font-normal",
         render: (c) =>
           c.clicks > 0
             ? `${calcCPC(c.consumption, c.clicks).toFixed(2)} ${t.common.nok}`
@@ -163,7 +161,7 @@ export function ReportsView() {
           c.conversations > 0
             ? calcCostPerConversation(c.consumption, c.conversations)
             : null,
-        className: "whitespace-nowrap font-medium",
+        className: "whitespace-nowrap font-normal",
         render: (c) =>
           c.conversations > 0
             ? `${calcCostPerConversation(c.consumption, c.conversations).toFixed(2)} ${t.common.nok}`
@@ -225,7 +223,7 @@ export function ReportsView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -270,84 +268,6 @@ export function ReportsView() {
           iconColorClass="bg-emerald-50 text-emerald-600"
         />
       </div>
-
-      {/* Filters */}
-      <Card className="p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="relative">
-            <Search className="w-4 h-4 text-[#52627A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <Input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder={t.reports.searchPlaceholder}
-              className="pl-10"
-            />
-          </div>
-
-          <Select
-            value={duration}
-            onValueChange={(val) => {
-              setDuration(val);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="lifetime">{t.reports.durations.lifetime}</SelectItem>
-              <SelectItem value="today">{t.reports.durations.today}</SelectItem>
-              <SelectItem value="week">{t.reports.durations.week}</SelectItem>
-              <SelectItem value="month">{t.reports.durations.month}</SelectItem>
-              <SelectItem value="3m">{t.reports.durations["3m"]}</SelectItem>
-              <SelectItem value="6m">{t.reports.durations["6m"]}</SelectItem>
-              <SelectItem value="year">{t.reports.durations.year}</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={statusFilter}
-            onValueChange={(val) => {
-              setStatusFilter(val as "All" | CampaignStatus);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="All">{t.common.allStatuses}</SelectItem>
-              <SelectItem value="Active">{t.common.active}</SelectItem>
-              <SelectItem value="Paused">{t.common.paused}</SelectItem>
-              <SelectItem value="Completed">{t.common.completed}</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={platformFilter}
-            onValueChange={(val) => {
-              setPlatformFilter(val as "All" | Platform);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="All">{t.common.allPlatforms}</SelectItem>
-              {PLATFORMS.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {p}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </Card>
 
       {/* Chart */}
       {chartData.length > 0 && (
@@ -410,8 +330,83 @@ export function ReportsView() {
         </Card>
       )}
 
-      {/* Campaign-wise Report Table */}
-      <Card className="p-5">
+      {/* Unified Filters & Campaign-wise Report Table */}
+      <Card className="p-4 sm:p-5 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#52627A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder={t.reports.searchPlaceholder}
+              className="pl-10 h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)] focus:shadow-[0_3px_12px_rgba(37,99,235,0.12)]"
+            />
+          </div>
+
+          <Select
+            value={duration}
+            onValueChange={(val) => {
+              setDuration(val);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="lifetime">{t.reports.durations.lifetime}</SelectItem>
+              <SelectItem value="today">{t.reports.durations.today}</SelectItem>
+              <SelectItem value="week">{t.reports.durations.week}</SelectItem>
+              <SelectItem value="month">{t.reports.durations.month}</SelectItem>
+              <SelectItem value="3m">{t.reports.durations["3m"]}</SelectItem>
+              <SelectItem value="6m">{t.reports.durations["6m"]}</SelectItem>
+              <SelectItem value="year">{t.reports.durations.year}</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={statusFilter}
+            onValueChange={(val) => {
+              setStatusFilter(val as "All" | CampaignStatus);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">{t.common.allStatuses}</SelectItem>
+              <SelectItem value="Active">{t.common.active}</SelectItem>
+              <SelectItem value="Paused">{t.common.paused}</SelectItem>
+              <SelectItem value="Completed">{t.common.completed}</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={platformFilter}
+            onValueChange={(val) => {
+              setPlatformFilter(val as "All" | Platform);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">{t.common.allPlatforms}</SelectItem>
+              {PLATFORMS.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
         <Table<Campaign>
           columns={columns}
           data={filtered}

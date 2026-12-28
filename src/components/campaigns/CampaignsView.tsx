@@ -97,7 +97,7 @@ export function CampaignsView() {
           <Link
             href={`/campaigns/${c.slug}`}
             onClick={(e) => e.stopPropagation()}
-            className="font-semibold text-[#17243B] hover:text-[#2563EB] text-left block"
+            className="font-normal text-[#17243B] hover:text-[#2563EB] text-left block"
           >
             {c.name}
           </Link>
@@ -116,11 +116,9 @@ export function CampaignsView() {
         sortable: true,
         sortValue: (c) => c.platforms.join(", "),
         render: (c) => (
-          <div className="flex flex-wrap gap-1">
-            {c.platforms.map((p) => (
-              <PlatformBadge key={p} platform={p} />
-            ))}
-          </div>
+          <span className="text-[13.5px] font-normal text-[#334155]">
+            {c.platforms.join(", ")}
+          </span>
         ),
       },
       {
@@ -128,7 +126,7 @@ export function CampaignsView() {
         header: t.campaigns.adCount,
         sortable: true,
         sortValue: (c) => adCountMap.get(c.id) || 0,
-        className: "font-semibold",
+        className: "font-normal",
         render: (c) => adCountMap.get(c.id) || 0,
       },
       {
@@ -136,7 +134,7 @@ export function CampaignsView() {
         header: t.common.budget,
         sortable: true,
         sortValue: (c) => c.budget,
-        className: "whitespace-nowrap font-medium",
+        className: "whitespace-nowrap font-normal",
         render: (c) => formatCurrency(c.budget, lang),
       },
       {
@@ -144,7 +142,7 @@ export function CampaignsView() {
         header: t.common.consumption,
         sortable: true,
         sortValue: (c) => c.consumption,
-        className: "whitespace-nowrap font-medium",
+        className: "whitespace-nowrap font-normal",
         render: (c) => formatCurrency(c.consumption, lang),
       },
       {
@@ -152,7 +150,7 @@ export function CampaignsView() {
         header: t.common.remainingBudget,
         sortable: true,
         sortValue: (c) => Math.max(0, c.budget - c.consumption),
-        className: "whitespace-nowrap font-medium",
+        className: "whitespace-nowrap font-normal",
         render: (c) => formatCurrency(Math.max(0, c.budget - c.consumption), lang),
       },
       {
@@ -174,7 +172,7 @@ export function CampaignsView() {
                   style={{ width: `${usedPct}%` }}
                 />
               </div>
-              <span className="text-[13px] font-semibold text-[#17243B] w-9 text-right">
+              <span className="text-[13px] font-normal text-[#334155] w-9 text-right">
                 {usedPct}%
               </span>
             </div>
@@ -223,12 +221,12 @@ export function CampaignsView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
         <div>
           <h1 className="crm-page-title">{t.campaigns.title}</h1>
-          <p className="crm-page-subtitle">{t.campaigns.subtitle}</p>
+          <p className="crm-page-subtitle mt-0.5">{t.campaigns.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -253,9 +251,9 @@ export function CampaignsView() {
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <Card className="p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      {/* Unified Filters & Table Card */}
+      <Card className="p-4 sm:p-5 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="relative">
             <Search className="w-4 h-4 text-[#52627A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
@@ -265,7 +263,7 @@ export function CampaignsView() {
                 setSearch(e.target.value);
               }}
               placeholder={t.campaigns.searchPlaceholder}
-              className="pl-10"
+              className="pl-10 h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)] focus:shadow-[0_3px_12px_rgba(37,99,235,0.12)]"
             />
           </div>
 
@@ -275,7 +273,7 @@ export function CampaignsView() {
               setStatusFilter(val as "All" | CampaignStatus);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -294,7 +292,7 @@ export function CampaignsView() {
               setAppFilter(val as "All" | AppTarget);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -311,7 +309,7 @@ export function CampaignsView() {
               setPlatformFilter(val as "All" | Platform);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -330,12 +328,10 @@ export function CampaignsView() {
             onChange={(val) => {
               setAreaFilter(val);
             }}
+            buttonClassName="h-10 bg-white border-[#EEF2F7] rounded-xl shadow-[0_2px_10px_rgba(16,30,54,0.07)]"
           />
         </div>
-      </Card>
 
-      {/* Table */}
-      <Card className="p-5">
         <Table<Campaign>
           columns={columns}
           data={filtered}

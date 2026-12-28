@@ -4,10 +4,12 @@ import type { StaticImageData } from "next/image";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   CalendarDays,
+  Check,
+  ChevronUp,
   GalleryHorizontalEnd,
   Globe,
   LayoutDashboard,
@@ -40,8 +42,11 @@ export interface SidebarProps {
 function renderSidebarIcon(item: SidebarItem) {
   if (!item.icon) return null;
 
-  if (typeof item.icon === "function") {
-    const IconComp = item.icon;
+  if (
+    typeof item.icon === "function" ||
+    (typeof item.icon === "object" && "$$typeof" in item.icon)
+  ) {
+    const IconComp = item.icon as React.ComponentType<{ className?: string }>;
     return <IconComp className="w-[18px] h-[18px] shrink-0" />;
   }
   if (typeof item.icon === "string") {
@@ -68,6 +73,34 @@ function renderSidebarIcon(item: SidebarItem) {
 export function Sidebar({ open, onClose, onSelectPending }: SidebarProps) {
   const pathname = usePathname();
   const { t, lang, setLang, logout, auth } = useCRMStore();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target as Node)
+      ) {
+        setProfileOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProfileOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [profileOpen]);
+
+  const adminInitials = "AD";
+  const adminDisplayName = auth.adminEmail.split("@")[0]
+    .replace(/[._-]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
 
   const sidebarItems: SidebarItem[] = [
     {
@@ -223,60 +256,104 @@ export function Sidebar({ open, onClose, onSelectPending }: SidebarProps) {
           </nav>
         </div>
 
-        {/* Bottom Sidebar Footer: Language, Admin Profile & Logout */}
-        <div className="p-4 border-t border-white/10 space-y-3">
-          <div className="flex items-center justify-between px-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-sidebar-subtitle">
-              <Globe className="w-3.5 h-3.5" />
-              {lang === "no" ? "Språk" : "Language"}
-            </span>
-            <div className="inline-flex items-center rounded-lg bg-[#0B1528] p-0.5 border border-white/10">
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors ${
-                  lang === "en"
-                    ? "bg-brand text-white"
-                    : "text-sidebar-subtitle hover:text-white"
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang("no")}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors ${
-                  lang === "no"
-                    ? "bg-brand text-white"
-                    : "text-sidebar-subtitle hover:text-white"
-                }`}
-              >
-                NO
-              </button>
-            </div>
-          </div>
+        {/* Bottom Sidebar Footer: Compact Profile Card + Popover */}
+        <div
+          ref={profileRef}
+          className="relative p-3 border-t border-white/10 bg-white/[0.03]"
+        >
+          {profileOpen && (
+            <div
+              role="menu"
+              className="absolute bottom-full left-3 right-3 mb-2 z-50 rounded-xl bg-white text-[#17243B] border border-[#E2E8F1] shadow-[0_12px_32px_rgba(11,25,53,0.28)] overflow-hidden"
+            >
+              <div className="px-3.5 py-2.5 border-b border-[#F1F5F9]">
+                <div className="text-[12px] font-medium text-[#17243B] truncate">
+                  {auth.adminEmail}
+                </div>
+                <div className="text-[11px] text-[#64748B] mt-0.5">
+                  {t.adminRole}
+                </div>
+              </div>
 
-          <div className="flex items-center gap-3 px-2 py-1">
-            <div className="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-xs font-bold shrink-0">
-              AD
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-white truncate">
-                {auth.adminEmail}
+              <div className="p-1.5 border-b border-[#F1F5F9]">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[#64748B]">
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>{lang === "no" ? "Språk" : "Language"}</span>
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setLang("en");
+                    setProfileOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] transition-colors ${
+                    lang === "en"
+                      ? "bg-[#EFF6FF] text-[#2563EB] font-medium"
+                      : "text-[#334155] hover:bg-[#F3F6FB]"
+                  }`}
+                >
+                  <span>English (EN)</span>
+                  {lang === "en" && <Check className="w-3.5 h-3.5 shrink-0" />}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setLang("no");
+                    setProfileOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[13px] transition-colors ${
+                    lang === "no"
+                      ? "bg-[#EFF6FF] text-[#2563EB] font-medium"
+                      : "text-[#334155] hover:bg-[#F3F6FB]"
+                  }`}
+                >
+                  <span>Norsk (NO)</span>
+                  {lang === "no" && <Check className="w-3.5 h-3.5 shrink-0" />}
+                </button>
               </div>
-              <div className="text-[11px] text-sidebar-subtitle truncate">
-                {t.adminRole}
+
+              <div className="p-1.5">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    logout();
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[13px] text-[#334155] hover:bg-red-50 hover:text-red-600 transition-colors"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span>{t.nav.logout}</span>
+                </button>
               </div>
             </div>
-          </div>
+          )}
 
           <button
             type="button"
-            onClick={logout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-red-500/20 text-sidebar-nav hover:text-red-200 border border-white/10 text-xs font-semibold transition-colors"
+            aria-haspopup="menu"
+            aria-expanded={profileOpen}
+            onClick={() => setProfileOpen((prev) => !prev)}
+            className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] transition-colors text-left"
           >
-            <LogOut className="w-4 h-4 shrink-0" />
-            <span>{t.nav.logout}</span>
+            <div className="w-9 h-9 rounded-full bg-white text-[#101E36] flex items-center justify-center text-[13px] font-bold shrink-0">
+              {adminInitials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] font-semibold text-white truncate leading-tight">
+                {adminDisplayName}
+              </div>
+              <div className="text-[12px] text-sidebar-subtitle truncate leading-tight mt-0.5">
+                {t.adminRole}
+              </div>
+            </div>
+            <ChevronUp
+              className={`w-4 h-4 text-sidebar-subtitle shrink-0 transition-transform duration-150 ${
+                profileOpen ? "rotate-180" : ""
+              }`}
+            />
           </button>
         </div>
       </aside>
