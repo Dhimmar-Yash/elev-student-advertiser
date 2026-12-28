@@ -10,6 +10,8 @@ import type {
   CRMState,
   Language,
   NavSection,
+  Platform,
+  PlatformBudgetAllocation,
   TargetGroup,
   TrackingLink,
 } from "@/types/crm";
@@ -75,8 +77,17 @@ function normalizeState(parsed: CRMState): CRMState {
   const normalizedTargetGroups: TargetGroup[] = (parsed.targetGroups || []).map(
     (tg) => {
       const resolved = resolveAreaFromLegacy(tg.areaId, tg.area);
+      const groupType =
+        tg.groupType === "Geography and Age" ||
+        tg.groupType === "Existing Users" ||
+        tg.groupType === "CSV Import"
+          ? tg.groupType
+          : tg.selectedUserIds?.length
+          ? "Existing Users"
+          : "Geography and Age";
       return {
         ...tg,
+        groupType,
         areaId: resolved.areaId,
         area: resolved.areaName,
         importedPhones: tg.importedPhones
@@ -93,9 +104,18 @@ function normalizeState(parsed: CRMState): CRMState {
         ? c.slug
         : generateUniqueCampaignSlug(c.name, normalizedCampaigns, c.id);
     const resolved = resolveAreaFromLegacy(c.areaId, c.area);
+    const singlePlatform: Platform = c.platforms?.[0] || "Instagram";
+    const singlePlatformBudgets: Partial<Record<Platform, PlatformBudgetAllocation>> = {
+      [singlePlatform]: {
+        budget: c.budget,
+        spent: c.consumption,
+      },
+    };
     normalizedCampaigns.push({
       ...c,
       slug,
+      platforms: [singlePlatform],
+      platformBudgets: singlePlatformBudgets,
       areaId: resolved.areaId,
       area: resolved.areaName,
     });
@@ -107,14 +127,19 @@ function normalizeState(parsed: CRMState): CRMState {
       ad.slug && !normalizedAds.some((x) => x.slug === ad.slug)
         ? ad.slug
         : generateUniqueCampaignSlug(ad.title, normalizedAds, ad.id);
+    const singlePlatform: Platform = ad.platforms?.[0] || "Instagram";
     normalizedAds.push({
       ...ad,
       slug,
+      platforms: [singlePlatform],
       phoneNumbers: sanitizeLegacyPhones(ad.phoneNumbers),
     });
   }
 
   const normalizedCarousels: CouponCarousel[] = [];
+  const seedCarouselMap = new Map(
+    INITIAL_SEED_DATA.carousels.map((car) => [car.id, car])
+  );
   for (const car of parsed.carousels || []) {
     const slug =
       car.slug &&
@@ -128,11 +153,17 @@ function normalizeState(parsed: CRMState): CRMState {
             ["new"]
           );
     const resolved = resolveAreaFromLegacy(car.areaId, car.area);
+    const seededCar = seedCarouselMap.get(car.id);
     normalizedCarousels.push({
       ...car,
       slug,
       areaId: resolved.areaId,
       area: resolved.areaName,
+      couponUrl: car.couponUrl || seededCar?.couponUrl,
+      couponIds:
+        car.couponIds && car.couponIds.length > 0
+          ? car.couponIds
+          : seededCar?.couponIds,
     });
   }
 
@@ -164,12 +195,18 @@ function normalizeState(parsed: CRMState): CRMState {
           clickRecords: backfilledClickRecords,
         }).links;
 
+  const normalizedCoupons =
+    parsed.coupons && parsed.coupons.length > 0
+      ? parsed.coupons
+      : INITIAL_SEED_DATA.coupons || [];
+
   return {
     ...parsed,
     targetGroups: normalizedTargetGroups,
     campaigns: normalizedCampaigns,
     ads: normalizedAds,
     carousels: normalizedCarousels,
+    coupons: normalizedCoupons,
     existingUsers: normalizedExistingUsers,
     clickRecords: backfilledClickRecords,
     trackingLinks: backfilledTrackingLinks,

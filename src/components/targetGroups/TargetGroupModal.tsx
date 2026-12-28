@@ -61,7 +61,15 @@ export function TargetGroupModal({
     if (editingGroup) {
       setName(editingGroup.name);
       setApplication(editingGroup.application);
-      setGroupType(editingGroup.groupType);
+      const resolvedGroupType: TargetGroupType =
+        editingGroup.groupType === "Geography and Age" ||
+        editingGroup.groupType === "Existing Users" ||
+        editingGroup.groupType === "CSV Import"
+          ? editingGroup.groupType
+          : editingGroup.selectedUserIds?.length
+          ? "Existing Users"
+          : "Geography and Age";
+      setGroupType(resolvedGroupType);
       setAreaId(editingGroup.areaId || DEFAULT_AREA_ID);
       setRadius(editingGroup.radius);
       setMinAge(editingGroup.minAge);
@@ -124,9 +132,6 @@ export function TargetGroupModal({
     if (groupType === "Existing Users") {
       return selectedUserIds.length * 1000;
     }
-    if (groupType === "Combined - Separate Ad Groups") {
-      return geoEstimate + selectedUserIds.length * 800;
-    }
     return importedPhones.length;
   }, [
     groupType,
@@ -186,10 +191,7 @@ export function TargetGroupModal({
       maxAge: Number(maxAge),
       usersCount: estimatedAudienceCount,
       selectedUserIds:
-        groupType === "Existing Users" ||
-        groupType === "Combined - Separate Ad Groups"
-          ? selectedUserIds
-          : undefined,
+        groupType === "Existing Users" ? selectedUserIds : undefined,
       importedPhones: groupType === "CSV Import" ? importedPhones : undefined,
       createdDate: editingGroup?.createdDate || "2026-12-23",
     };
@@ -254,16 +256,12 @@ export function TargetGroupModal({
             <div
               role="radiogroup"
               aria-label={t.targetGroups.groupType}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
             >
               {(
                 [
                   ["Geography and Age", t.targetGroups.types.geoAge],
                   ["Existing Users", t.targetGroups.types.existingUsers],
-                  [
-                    "Combined - Separate Ad Groups",
-                    t.targetGroups.types.combined,
-                  ],
                   ["CSV Import", t.targetGroups.types.csvImport],
                 ] as [TargetGroupType, string][]
               ).map(([val, label]) => {
@@ -294,8 +292,7 @@ export function TargetGroupModal({
         </div>
 
         {/* Existing Users Filter & Selection (shown before Area / City) */}
-        {(groupType === "Existing Users" ||
-          groupType === "Combined - Separate Ad Groups") && (
+        {groupType === "Existing Users" && (
           <div className="p-4 rounded-2xl border border-[#E2E8F1] bg-[#F9FBFE] space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -482,11 +479,18 @@ export function TargetGroupModal({
           </span>
         </Alert>
 
-        <div className="flex justify-end gap-2.5 pt-3 border-t border-[#E2E8F1]">
-          <Button type="button" variant="outline" onClick={onClose}>
+        <div className="grid grid-cols-2 gap-3 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="h-11 rounded-xl text-[14px]"
+          >
             {t.common.cancel}
           </Button>
-          <Button type="submit">{t.common.save}</Button>
+          <Button type="submit" className="h-11 rounded-xl text-[14px]">
+            {t.common.save}
+          </Button>
         </div>
       </form>
     </Modal>

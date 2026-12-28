@@ -1,29 +1,33 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import Link from "next/link";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Check,
   ChevronLeft,
   ChevronRight,
   Eye,
+  MapPin,
   Plus,
   Trash2,
 } from "lucide-react";
 import { useCRMStore } from "@/hooks/useCRMStore";
-import AreaSearchSelect from "@/components/ui/AreaSearchSelect";
 import TargetGroupSearchSelect from "@/components/ui/TargetGroupSearchSelect";
-import { DEFAULT_AREA_ID, getAreaName } from "@/lib/areas";
+import {
+  DEFAULT_AREA_ID,
+  getAreaName,
+  resolveAreaFromLegacy,
+} from "@/lib/areas";
+import { COUPON_SOURCE_URL, INITIAL_SEED_DATA } from "@/lib/seedData";
 import { validateAreaId } from "@/lib/validation";
-import { Advertisement, AppTarget, CouponCarousel, Platform } from "@/types/crm";
-import { StatusBadge } from "@/components/ui/Badge";
+import { AppTarget, Coupon, CouponCarousel, Platform } from "@/types/crm";
 import { Modal } from "@/components/ui/Modal";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Select,
   SelectContent,
@@ -42,16 +46,24 @@ const PLATFORMS: Platform[] = ["Instagram", "Facebook", "Snapchat", "TikTok"];
 export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
   const { state, t, lang, addCarousel, showToast } = useCRMStore();
 
+  const initialTg = state.targetGroups[0];
+  const initialAreaId = initialTg?.areaId || DEFAULT_AREA_ID;
+
   const [application, setApplication] = useState<AppTarget>("Studentkalender");
   const [targetGroupId, setTargetGroupId] = useState<string>(
-    state.targetGroups[0]?.id || ""
+    initialTg?.id || ""
   );
-  const [selectedAdIds, setSelectedAdIds] = useState<string[]>([]);
+  const [selectedCouponIds, setSelectedCouponIds] = useState<string[]>([]);
+
+  const seedCoupons = useMemo(
+    () => state.coupons || INITIAL_SEED_DATA.coupons || [],
+    [state.coupons]
+  );
+  const [liveCoupons, setLiveCoupons] = useState<Coupon[]>(seedCoupons);
 
   // Carousel Campaign Form
-  const initialTg = state.targetGroups[0];
   const [campaignName, setCampaignName] = useState("");
-  const [areaId, setAreaId] = useState<number>(initialTg?.areaId || DEFAULT_AREA_ID);
+  const [areaId, setAreaId] = useState<number>(initialAreaId);
   const [minAge, setMinAge] = useState(initialTg?.minAge || 18);
   const [maxAge, setMaxAge] = useState(initialTg?.maxAge || 26);
   const [goal, setGoal] = useState("Coupon Opening");
@@ -64,6 +76,50 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewSlide, setPreviewSlide] = useState(0);
 
+  const selectedTargetGroup = useMemo(
+    () => state.targetGroups.find((g) => g.id === targetGroupId),
+    [state.targetGroups, targetGroupId]
+  );
+
+  const selectedTargetAreaId = useMemo(() => {
+    if (!selectedTargetGroup) return areaId;
+    return (
+      selectedTargetGroup.areaId ||
+      resolveAreaFromLegacy(undefined, selectedTargetGroup.area).areaId ||
+      areaId
+    );
+  }, [selectedTargetGroup, areaId]);
+
+  const fetchCouponsFromSource = useCallback(
+    async (nextApp: AppTarget, nextArea: number) => {
+      try {
+        const params = new URLSearchParams({
+          application: nextApp,
+          areaId: String(nextArea),
+        });
+        const res = await fetch(`/api/coupons?${params.toString()}`);
+        if (res.ok) {
+          const data = (await res.json()) as { coupons?: Coupon[] };
+          if (Array.isArray(data.coupons) && data.coupons.length > 0) {
+            setLiveCoupons((prev) => {
+              const map = new Map<string, Coupon>();
+              prev.forEach((c) => map.set(c.id, c));
+              data.coupons!.forEach((c) => map.set(c.id, c));
+              return Array.from(map.values());
+            });
+          }
+        }
+      } catch {
+        // Keep seeded coupons on offline/network error
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    void fetchCouponsFromSource(application, selectedTargetAreaId);
+  }, [application, selectedTargetAreaId, fetchCouponsFromSource]);
+
   const handleApplicationChange = (nextApp: AppTarget) => {
     setApplication(nextApp);
     const nextMatching = filterTargetGroupsByApp(state.targetGroups, nextApp);
@@ -71,19 +127,20 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
       const nextTg = nextMatching[0];
       setTargetGroupId(nextTg?.id || "");
       if (nextTg) {
-        setAreaId(nextTg.areaId || DEFAULT_AREA_ID);
+        const nextArea = nextTg.areaId || DEFAULT_AREA_ID;
+        setAreaId(nextArea);
         setMinAge(nextTg.minAge);
         setMaxAge(nextTg.maxAge);
       }
     }
-    setSelectedAdIds((prev) =>
+    setSelectedCouponIds((prev) =>
       prev.filter((id) => {
-        const ad = state.ads.find((a) => a.id === id);
+        const c = liveCoupons.find((item) => item.id === id);
         return (
-          ad &&
+          c &&
           (nextApp === "Both Apps" ||
-            ad.applicationAudience === "Both Apps" ||
-            ad.applicationAudience === nextApp)
+            c.application === "Both Apps" ||
+            c.application === nextApp)
         );
       })
     );
@@ -93,18 +150,19 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
     setTargetGroupId(tgId);
     const tg = state.targetGroups.find((g) => g.id === tgId);
     if (tg) {
-      setAreaId(tg.areaId || DEFAULT_AREA_ID);
+      const nextArea = tg.areaId || DEFAULT_AREA_ID;
+      setAreaId(nextArea);
       setMinAge(tg.minAge);
       setMaxAge(tg.maxAge);
       if (tg.application !== "Both Apps" && application !== tg.application) {
         setApplication(tg.application);
-        setSelectedAdIds((prev) =>
+        setSelectedCouponIds((prev) =>
           prev.filter((id) => {
-            const ad = state.ads.find((a) => a.id === id);
+            const c = liveCoupons.find((item) => item.id === id);
             return (
-              ad &&
-              (ad.applicationAudience === "Both Apps" ||
-                ad.applicationAudience === tg.application)
+              c &&
+              (c.application === "Both Apps" ||
+                c.application === tg.application)
             );
           })
         );
@@ -117,38 +175,47 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
     [state.targetGroups, application]
   );
 
-  const availableAds = useMemo(() => {
-    return state.ads.filter(
-      (ad) =>
-        application === "Both Apps" ||
-        ad.applicationAudience === "Both Apps" ||
-        ad.applicationAudience === application
-    );
-  }, [state.ads, application]);
+  const availableCoupons = useMemo(() => {
+    return liveCoupons.filter((coupon) => {
+      if (
+        application !== "Both Apps" &&
+        coupon.application !== "Both Apps" &&
+        coupon.application !== application
+      ) {
+        return false;
+      }
+      if (!coupon.areaIds.includes(selectedTargetAreaId)) {
+        return false;
+      }
+      return true;
+    });
+  }, [liveCoupons, application, selectedTargetAreaId]);
 
-  const sortedAvailableAds = availableAds;
-
-  const selectedAds = useMemo(
-    () => state.ads.filter((ad) => selectedAdIds.includes(ad.id)),
-    [state.ads, selectedAdIds]
+  const selectedCoupons = useMemo(
+    () =>
+      selectedCouponIds
+        .map((id) => liveCoupons.find((c) => c.id === id))
+        .filter((c): c is Coupon => Boolean(c)),
+    [liveCoupons, selectedCouponIds]
   );
 
-  const getCampaign = (id: string) =>
-    state.campaigns.find((c) => c.id === id);
-
-  const toggleAdInCarousel = (adId: string) => {
-    setSelectedAdIds((prev) =>
-      prev.includes(adId) ? prev.filter((id) => id !== adId) : [...prev, adId]
+  const toggleCouponInCarousel = (couponId: string) => {
+    setSelectedCouponIds((prev) =>
+      prev.includes(couponId)
+        ? prev.filter((id) => id !== couponId)
+        : [...prev, couponId]
     );
   };
 
+  const activeCouponUrl = `${COUPON_SOURCE_URL}?areaId=${selectedTargetAreaId}`;
+
   const handlePublish = (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedAdIds.length === 0) {
+    if (selectedCouponIds.length === 0) {
       showToast(t.carousels.wizard.selectAtLeastOne, "error");
       return;
     }
-    const areaCheck = validateAreaId(areaId);
+    const areaCheck = validateAreaId(selectedTargetAreaId);
     if (!areaCheck.valid || !areaCheck.areaId) {
       showToast(areaCheck.error || t.common.selectArea, "error");
       return;
@@ -162,6 +229,13 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
       );
       return;
     }
+
+    const defaultCouponSummary =
+      selectedCoupons.length === 1
+        ? selectedCoupons[0].title
+        : `${selectedCoupons[0]?.vendor || "Student"} + ${
+            selectedCoupons.length - 1
+          } more`;
 
     const isImmediate = startDate <= "2026-12-23";
     const newCarousel: CouponCarousel = {
@@ -177,10 +251,12 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
       targetGroupId,
       areaId: areaCheck.areaId,
       area: getAreaName(areaCheck.areaId),
-      minAge: Number(minAge),
-      maxAge: Number(maxAge),
-      goal,
-      coupon: couponLabel.trim() || `${selectedAds.length} Coupon Offers`,
+      minAge: Number(selectedTargetGroup?.minAge ?? minAge),
+      maxAge: Number(selectedTargetGroup?.maxAge ?? maxAge),
+      goal: goal.trim() || "Coupon Opening",
+      coupon: couponLabel.trim() || defaultCouponSummary,
+      couponUrl: activeCouponUrl,
+      couponIds: selectedCouponIds,
       platform,
       budget: Number(budget),
       clicks: 0,
@@ -189,7 +265,7 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
       startDate,
       endDate,
       status: isImmediate ? "Active" : "Scheduled",
-      adIds: selectedAdIds,
+      adIds: [],
     };
 
     addCarousel(newCarousel);
@@ -255,133 +331,130 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
         </div>
       </Card>
 
-      {/* Step 2: Grid of Available Image/Video Ads */}
+      {/* Step 2: Grid of Coupons filtered by Step 1 Application & Selected Target Group Area */}
       <Card className="p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h2 className="crm-section-title">
-              {t.carousels.wizard.step2} ({availableAds.length})
+              {t.carousels.wizard.step2} ({availableCoupons.length})
             </h2>
             <span className="text-[13px] font-semibold text-[#2563EB]">
-              {selectedAdIds.length} selected
+              {selectedCouponIds.length} selected
             </span>
           </div>
+          <span className="text-[13px] font-medium text-[#52627A]">
+            {application} · {getAreaName(selectedTargetAreaId)}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {sortedAvailableAds.map((ad) => {
-            const camp = getCampaign(ad.campaignId);
-            const isAdded = selectedAdIds.includes(ad.id);
-            return (
-              <div
-                key={ad.id}
-                className={`border rounded-2xl overflow-hidden transition-all flex flex-col justify-between ${
-                  isAdded
-                    ? "border-[#2563EB] ring-2 ring-[#2563EB]/20 bg-[#F8FAFF]"
-                    : "border-[#E2E8F1] bg-white"
-                }`}
-              >
-                <div>
-                  <div className="h-36 bg-[#F3F6FB] relative">
-                    <img
-                      src={ad.mediaUrl}
-                      alt={ad.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/65 text-white text-[11px] font-semibold">
-                      {ad.adType}
-                    </span>
-                  </div>
-                  <div className="p-4 space-y-1.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-[15px] font-semibold text-[#17243B]">
-                        {ad.title}
-                      </h3>
-                      <StatusBadge status={ad.status} />
-                    </div>
-                    <p className="text-[13px] text-[#52627A] line-clamp-2">
-                      {ad.heading}
-                    </p>
-                    <div className="pt-1 text-[12px] text-[#52627A] space-y-0.5">
-                      <div>
-                        {t.liveAds.form.campaign}:{" "}
-                        {camp ? (
-                          <Link
-                            href={`/campaigns/${camp.slug}`}
-                            className="font-semibold text-[#2563EB] hover:underline"
-                          >
-                            {camp.name}
-                          </Link>
-                        ) : (
-                          <strong className="text-[#17243B]">—</strong>
-                        )}
-                      </div>
-                      <div>
-                        {t.common.endDate}:{" "}
-                        <strong className="text-[#17243B]">
-                          {camp?.endDate || "—"}
-                        </strong>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+        {availableCoupons.length === 0 ? (
+          <EmptyState message={t.carousels.wizard.noCoupons} />
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {availableCoupons.map((coupon) => {
+              const isAdded = selectedCouponIds.includes(coupon.id);
 
-                <div className="px-4 pb-4">
-                  <button
-                    type="button"
-                    onClick={() => toggleAdInCarousel(ad.id)}
-                    className={`w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-colors ${
+              return (
+                <div
+                  key={coupon.id}
+                  onClick={() => toggleCouponInCarousel(coupon.id)}
+                  className="group cursor-pointer flex flex-col"
+                >
+                  {/* Portrait Coupon Poster Card */}
+                  <div
+                    className={`aspect-[3/4] rounded-2xl overflow-hidden bg-[#F8FAFC] border transition-all relative ${
                       isAdded
-                        ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                        : "bg-[#EFF6FF] text-[#2563EB] hover:bg-[#DBEAFE] border border-[#BFDBFE]"
+                        ? "border-[#2563EB] ring-2 ring-[#2563EB]/25 shadow-md"
+                        : "border-[#E2E8F1] group-hover:border-[#94A3B8] group-hover:shadow-sm"
                     }`}
                   >
-                    {isAdded ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        {t.carousels.wizard.added}
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="w-3.5 h-3.5" />
-                        {t.carousels.wizard.addToCarousel}
-                      </>
-                    )}
-                  </button>
+                    <img
+                      src={coupon.imageUrl}
+                      alt={coupon.title}
+                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                    />
+                  </div>
+
+                  {/* Separated Info Card Below Poster */}
+                  <div
+                    className={`mt-2 rounded-2xl p-3.5 border transition-colors flex-1 flex flex-col justify-between ${
+                      isAdded
+                        ? "bg-[#EFF6FF] border-[#2563EB]/50"
+                        : "bg-[#F4F6F9] border-transparent group-hover:border-[#E2E8F1]"
+                    }`}
+                  >
+                    <div>
+                      <div className="text-[15px] font-bold text-[#17243B] truncate">
+                        {coupon.vendor}
+                      </div>
+                      <div className="text-[13px] font-medium text-[#52627A] line-clamp-2 mt-0.5 min-h-[36px]">
+                        {coupon.title}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleCouponInCarousel(coupon.id);
+                      }}
+                      className={`mt-2.5 w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold transition-colors ${
+                        isAdded
+                          ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                          : "bg-white text-[#2563EB] hover:bg-[#DBEAFE] border border-[#BFDBFE]"
+                      }`}
+                    >
+                      {isAdded ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          {t.carousels.wizard.added}
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-3.5 h-3.5" />
+                          {t.carousels.wizard.addToCarousel}
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </Card>
 
-      {/* Selected Ads Strip */}
-      {selectedAds.length > 0 && (
+      {/* Selected Coupons Strip */}
+      {selectedCoupons.length > 0 && (
         <Card className="border-[#2563EB]/30 p-5">
           <h3 className="text-sm font-semibold text-[#17243B] mb-3">
-            {t.carousels.wizard.selectedAds} ({selectedAds.length})
+            {t.carousels.wizard.selectedAds} ({selectedCoupons.length})
           </h3>
           <div className="flex flex-wrap gap-3">
-            {selectedAds.map((ad, index) => (
+            {selectedCoupons.map((coupon, index) => (
               <div
-                key={ad.id}
+                key={coupon.id}
                 className="flex items-center gap-2.5 p-2 pr-3 rounded-xl border border-[#E2E8F1] bg-[#F9FBFE]"
               >
                 <span className="w-5 h-5 rounded-full bg-[#2563EB] text-white text-[11px] font-bold flex items-center justify-center">
                   {index + 1}
                 </span>
                 <img
-                  src={ad.mediaUrl}
-                  alt={ad.title}
+                  src={coupon.imageUrl}
+                  alt={coupon.title}
                   className="w-10 h-10 rounded-lg object-cover"
                 />
                 <div className="text-xs">
-                  <div className="font-semibold text-[#17243B]">{ad.title}</div>
-                  <div className="text-[#71809A]">{ad.adType}</div>
+                  <div className="font-semibold text-[#17243B]">
+                    {coupon.title}
+                  </div>
+                  <div className="text-[#71809A]">
+                    {coupon.vendor} · {coupon.category}
+                  </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => toggleAdInCarousel(ad.id)}
+                  onClick={() => toggleCouponInCarousel(coupon.id)}
                   className="ml-1 p-1 text-red-500 hover:bg-red-50 rounded-lg"
                   title={t.carousels.wizard.remove}
                 >
@@ -411,12 +484,16 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
             </div>
 
             <div>
-              <Label>{t.carousels.wizard.savedLocation} *</Label>
-              <AreaSearchSelect
-                required
-                value={areaId}
-                onChange={(selectedId) => setAreaId(selectedId)}
-              />
+              <Label>{t.carousels.wizard.savedLocation}</Label>
+              <div
+                className="crm-input flex items-center gap-2 bg-[#F8FAFC] border-[#E2E8F1] text-[#17243B] select-none cursor-default"
+                aria-readonly="true"
+              >
+                <MapPin className="w-4 h-4 text-[#71809A] shrink-0" />
+                <span className="truncate font-medium">
+                  {getAreaName(selectedTargetAreaId) || t.common.noData}
+                </span>
+              </div>
             </div>
 
             <div>
@@ -433,10 +510,9 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
               <Label>{t.carousels.wizard.minAge}</Label>
               <Input
                 type="number"
-                min={13}
-                max={65}
-                value={minAge}
-                onChange={(e) => setMinAge(Number(e.target.value))}
+                readOnly
+                value={selectedTargetGroup?.minAge ?? minAge}
+                className="bg-[#F8FAFC] border-[#E2E8F1] text-[#17243B] cursor-default focus:ring-0 focus:border-[#E2E8F1]"
               />
             </div>
 
@@ -444,27 +520,20 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
               <Label>{t.carousels.wizard.maxAge}</Label>
               <Input
                 type="number"
-                min={13}
-                max={65}
-                value={maxAge}
-                onChange={(e) => setMaxAge(Number(e.target.value))}
+                readOnly
+                value={selectedTargetGroup?.maxAge ?? maxAge}
+                className="bg-[#F8FAFC] border-[#E2E8F1] text-[#17243B] cursor-default focus:ring-0 focus:border-[#E2E8F1]"
               />
             </div>
 
             <div>
               <Label>{t.carousels.wizard.goal}</Label>
-              <Select value={goal} onValueChange={(val) => setGoal(val)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {t.campaigns.scheduleForm.goals.map((g) => (
-                    <SelectItem key={g} value={g}>
-                      {g}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input
+                type="text"
+                value={goal}
+                onChange={(e) => setGoal(e.target.value)}
+                placeholder="e.g. Coupon Opening"
+              />
             </div>
 
             <div>
@@ -521,7 +590,7 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
               type="button"
               variant="outline"
               onClick={() => {
-                if (selectedAds.length === 0) {
+                if (selectedCoupons.length === 0) {
                   showToast(t.carousels.wizard.selectAtLeastOne, "error");
                   return;
                 }
@@ -545,10 +614,10 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
         open={previewOpen}
         onClose={() => setPreviewOpen(false)}
         title={t.carousels.wizard.previewTitle}
-        subtitle={`${platform} · ${application} · ${getAreaName(areaId)}`}
+        subtitle={`${platform} · ${application} · ${getAreaName(selectedTargetAreaId)}`}
         maxWidthClass="max-w-lg"
       >
-        {selectedAds.length > 0 && (
+        {selectedCoupons.length > 0 && (
           <div className="space-y-4">
             <div className="border border-[#E2E8F1] rounded-2xl overflow-hidden bg-white shadow-sm">
               <div className="px-4 py-3 border-b border-[#E8EDF5] flex items-center justify-between">
@@ -566,24 +635,25 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
                   </div>
                 </div>
                 <span className="text-xs font-semibold text-[#2563EB]">
-                  {previewSlide + 1} / {selectedAds.length}
+                  {previewSlide + 1} / {selectedCoupons.length}
                 </span>
               </div>
 
-              <div className="relative bg-[#F3F6FB]">
+              <div className="relative bg-[#F8FAFC] py-3">
                 <img
-                  src={selectedAds[previewSlide]?.mediaUrl}
-                  alt={selectedAds[previewSlide]?.title}
-                  className="w-full h-60 object-cover"
+                  src={selectedCoupons[previewSlide]?.imageUrl}
+                  alt={selectedCoupons[previewSlide]?.title}
+                  className="w-full h-[360px] object-contain"
                 />
-                {selectedAds.length > 1 && (
+                {selectedCoupons.length > 1 && (
                   <>
                     <button
                       type="button"
                       onClick={() =>
                         setPreviewSlide(
                           (prev) =>
-                            (prev - 1 + selectedAds.length) % selectedAds.length
+                            (prev - 1 + selectedCoupons.length) %
+                            selectedCoupons.length
                         )
                       }
                       className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-white/90 shadow text-[#17243B]"
@@ -594,7 +664,7 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
                       type="button"
                       onClick={() =>
                         setPreviewSlide(
-                          (prev) => (prev + 1) % selectedAds.length
+                          (prev) => (prev + 1) % selectedCoupons.length
                         )
                       }
                       className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-white/90 shadow text-[#17243B]"
@@ -608,22 +678,22 @@ export function AddCarouselWizard({ onBack }: { onBack: () => void }) {
               <div className="p-4 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-[#17243B] truncate">
-                    {selectedAds[previewSlide]?.heading}
+                    {selectedCoupons[previewSlide]?.title}
                   </div>
                   <div className="text-xs text-[#71809A] truncate">
-                    {selectedAds[previewSlide]?.description}
+                    {selectedCoupons[previewSlide]?.description}
                   </div>
                 </div>
                 <span className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold shrink-0">
-                  {couponLabel || "Open Coupon"}
+                  {couponLabel || "Få rabatten"}
                 </span>
               </div>
             </div>
 
             <div className="flex justify-center gap-1.5">
-              {selectedAds.map((ad, idx) => (
+              {selectedCoupons.map((coupon, idx) => (
                 <button
-                  key={ad.id}
+                  key={coupon.id}
                   type="button"
                   onClick={() => setPreviewSlide(idx)}
                   className={`h-2 rounded-full transition-all ${

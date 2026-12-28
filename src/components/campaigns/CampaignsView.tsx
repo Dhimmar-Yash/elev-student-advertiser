@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  CalendarClock,
   Download,
   Plus,
   Search,
@@ -25,10 +24,7 @@ import { Table, type TableColumn } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AppTarget, Campaign, CampaignStatus, Platform } from "@/types/crm";
 import { downloadCSV, formatCurrency } from "@/lib/utils";
-import {
-  AddEditCampaignModal,
-  ScheduleCampaignModal,
-} from "./CampaignModals";
+import { AddEditCampaignModal } from "./CampaignModals";
 
 const PAGE_SIZE = 10;
 const PLATFORMS: Platform[] = ["Instagram", "Facebook", "Snapchat", "TikTok"];
@@ -50,7 +46,6 @@ export function CampaignsView() {
   const [areaFilter, setAreaFilter] = useState<number | "ALL">("ALL");
 
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
 
   const filtered = useMemo(() => {
@@ -245,15 +240,6 @@ export function CampaignsView() {
           </Button>
           <Button
             type="button"
-            variant="outline"
-            onClick={() => setScheduleModalOpen(true)}
-            className="border-[#2563EB] text-[#2563EB] hover:bg-[#EFF6FF]"
-          >
-            <CalendarClock className="w-4 h-4" />
-            {t.campaigns.scheduleCampaign}
-          </Button>
-          <Button
-            type="button"
             onClick={() => {
               setEditingCampaign(null);
               setAddModalOpen(true);
@@ -360,11 +346,6 @@ export function CampaignsView() {
         open={addModalOpen}
         onClose={() => setAddModalOpen(false)}
         editingCampaign={editingCampaign}
-      />
-
-      <ScheduleCampaignModal
-        open={scheduleModalOpen}
-        onClose={() => setScheduleModalOpen(false)}
       />
     </div>
   );

@@ -286,6 +286,7 @@ export function TargetGroupsView() {
                   }}
                   className="p-1.5 rounded-lg text-[#52627A] hover:bg-[#F1F5F9] hover:text-[#17243B] transition-colors"
                   title={t.common.edit}
+                  aria-label={t.common.edit}
                 >
                   <Edit3 className="w-4 h-4" />
                 </button>
@@ -298,6 +299,11 @@ export function TargetGroupsView() {
                       : "text-[#52627A] hover:bg-red-50 hover:text-red-600"
                   }`}
                   title={
+                    linkedCount > 0
+                      ? t.targetGroups.deleteBlocked
+                      : t.common.delete
+                  }
+                  aria-label={
                     linkedCount > 0
                       ? t.targetGroups.deleteBlocked
                       : t.common.delete

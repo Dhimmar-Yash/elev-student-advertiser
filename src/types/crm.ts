@@ -31,7 +31,6 @@ export type CarouselStatus = "Active" | "Paused" | "Scheduled";
 export type TargetGroupType =
   | "Geography and Age"
   | "Existing Users"
-  | "Combined - Separate Ad Groups"
   | "CSV Import";
 
 export interface PlatformBudgetAllocation {
@@ -119,6 +118,19 @@ export interface Advertisement {
   createdDate: string;
 }
 
+export interface Coupon {
+  id: string;
+  title: string;
+  vendor: string;
+  category: string;
+  description: string;
+  imageUrl: string;
+  logoUrl?: string;
+  couponUrl: string;
+  application: AppTarget;
+  areaIds: number[];
+}
+
 export interface CouponCarousel {
   id: string;
   slug: string;
@@ -131,6 +143,8 @@ export interface CouponCarousel {
   maxAge: number;
   goal: string;
   coupon: string;
+  couponUrl?: string;
+  couponIds?: string[];
   platform: Platform;
   budget: number;
   clicks: number;
@@ -178,6 +192,7 @@ export interface CRMState {
   campaigns: Campaign[];
   ads: Advertisement[];
   carousels: CouponCarousel[];
+  coupons?: Coupon[];
   targetGroups: TargetGroup[];
   existingUsers: ExistingAppUser[];
   clickRecords?: ClickRecord[];
