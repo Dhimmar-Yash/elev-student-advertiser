@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -12,7 +12,6 @@ import {
   Play,
   Plus,
   Radio,
-  Save,
   Users,
   Wallet,
 } from "lucide-react";
@@ -21,10 +20,8 @@ import { AppBadge, PlatformBadge, StatusBadge } from "@/components/ui/Badge";
 import { StatCard } from "@/components/ui/StatCard";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Platform } from "@/types/crm";
 import { formatCurrency, formatNumber, calcCTR } from "@/lib/utils";
 import { AddEditCampaignModal } from "./CampaignModals";
 import { AdFormModal } from "@/components/liveAds/AdFormModal";
@@ -48,20 +45,6 @@ export function CampaignDetailsView({
   const campaign = state.campaigns.find((c) => c.slug === campaignSlug);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [addAdModalOpen, setAddAdModalOpen] = useState(false);
-  const [platformBudgetDrafts, setPlatformBudgetDrafts] = useState<
-    Record<string, number>
-  >({});
-
-  useEffect(() => {
-    if (!campaign) return;
-    const drafts: Record<string, number> = {};
-    campaign.platforms.forEach((p) => {
-      drafts[p] =
-        campaign.platformBudgets?.[p]?.budget ??
-        Math.round(campaign.budget / Math.max(1, campaign.platforms.length));
-    });
-    setPlatformBudgetDrafts(drafts);
-  }, [campaign]);
 
   const associatedAds = useMemo(
     () =>
@@ -100,26 +83,6 @@ export function CampaignDetailsView({
     campaign.budget > 0
       ? Math.min(100, Math.round((campaign.consumption / campaign.budget) * 100))
       : 0;
-
-  const handleSavePlatformBudgets = () => {
-    const updatedPlatformBudgets = { ...campaign.platformBudgets };
-    let newTotalBudget = 0;
-    campaign.platforms.forEach((p: Platform) => {
-      const nextVal = Math.max(0, Number(platformBudgetDrafts[p]) || 0);
-      newTotalBudget += nextVal;
-      updatedPlatformBudgets[p] = {
-        budget: nextVal,
-        spent: campaign.platformBudgets?.[p]?.spent ?? 0,
-      };
-    });
-
-    updateCampaign({
-      ...campaign,
-      budget: newTotalBudget,
-      platformBudgets: updatedPlatformBudgets,
-    });
-    showToast(t.campaigns.details.budgetsUpdated, "success");
-  };
 
   const handleToggleStatus = () => {
     const nextStatus =
@@ -323,21 +286,21 @@ export function CampaignDetailsView({
           </Card>
         </div>
 
-        {/* Platform-wise Budget Spending & Update */}
+        {/* Platform-wise Budget Spending */}
         <Card className="lg:col-span-7 p-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div className="mb-4">
             <h2 className="crm-section-title">
               {t.campaigns.details.platformBudgets}
             </h2>
-            <Button type="button" onClick={handleSavePlatformBudgets}>
-              <Save className="w-4 h-4" />
-              {t.campaigns.details.updatePlatformBudgets}
-            </Button>
           </div>
 
           <div className="space-y-4">
             {campaign.platforms.map((p) => {
-              const alloc = platformBudgetDrafts[p] ?? 0;
+              const alloc =
+                campaign.platformBudgets?.[p]?.budget ??
+                Math.round(
+                  campaign.budget / Math.max(1, campaign.platforms.length)
+                );
               const spent = campaign.platformBudgets?.[p]?.spent ?? 0;
               const pct =
                 alloc > 0 ? Math.min(100, Math.round((spent / alloc) * 100)) : 0;
@@ -359,22 +322,11 @@ export function CampaignDetailsView({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <label className="text-[13px] font-semibold text-[#26364D]">
-                        {t.campaigns.details.allocated}:
-                      </label>
-                      <Input
-                        type="number"
-                        min={0}
-                        value={alloc}
-                        onChange={(e) =>
-                          setPlatformBudgetDrafts((prev) => ({
-                            ...prev,
-                            [p]: Number(e.target.value),
-                          }))
-                        }
-                        className="w-32 px-3 py-1.5 rounded-lg font-semibold"
-                      />
+                    <div className="text-[13px] text-[#52627A]">
+                      {t.campaigns.details.allocated}:{" "}
+                      <strong className="text-[#17243B]">
+                        {formatCurrency(alloc, lang)}
+                      </strong>
                     </div>
                   </div>
                   <div className="h-2.5 bg-[#E2E8F1] rounded-full overflow-hidden">

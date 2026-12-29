@@ -65,8 +65,7 @@ type SortKey =
   | "adId"
   | "application"
   | "placement"
-  | "inAppAdClicks"
-  | "branchClicks";
+  | "inAppAdClicks";
 
 const PAGE_SIZE = 10;
 
@@ -253,14 +252,6 @@ export function LinksTrackingView() {
         sortValue: (l) => l.inAppAdClicks ?? 0,
         className: "font-normal text-[#334155]",
         render: (link) => (link.inAppAdClicks ?? 0).toLocaleString(),
-      },
-      {
-        key: "branchClicks",
-        header: t.linksTracking.branchClicks,
-        sortable: true,
-        sortValue: (l) => l.branchClicks,
-        className: "font-normal text-[#334155]",
-        render: (link) => link.branchClicks.toLocaleString(),
       },
     ],
     [t]
